@@ -29,8 +29,9 @@ stops if the destination already exists.}
 \code{"archive"}.}
 }
 \value{
-Invisibly returns the path to the restored file, or \code{NULL} on
-failure.
+Invisibly returns the restored path, or \code{NULL} if the source is
+missing, the name is unrecognised or replacement is disabled. A failed
+move raises an error after attempting to restore the previous file.
 }
 \description{
 Moves an archived Parquet file back into the schema directory, stripping

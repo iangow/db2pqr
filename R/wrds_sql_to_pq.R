@@ -53,31 +53,11 @@ wrds_sql_to_pq <- function(sql, table_name, schema, wrds_id = NULL,
   }
   on.exit(DBI::dbDisconnect(con), add = TRUE)
 
-  if (archive && file.exists(out_file)) {
-    pq_archive(file_name = out_file, archive_dir = archive_dir)
-  }
-
   metadata <- if (!is.null(modified)) list(last_modified = modified) else NULL
-
-  if (identical(transfer_method, "adbc")) {
-    sql_to_pq_adbc(
-      con = con,
-      sql = sql,
-      out_file = out_file,
-      chunk_size = chunk_size,
-      metadata = metadata,
-      col_types = col_types
-    )
-  } else {
-    sql_to_pq(
-      con = con,
-      sql = sql,
-      out_file = out_file,
-      chunk_size = chunk_size,
-      metadata = metadata,
-      col_types = col_types
-    )
-  }
-
+  writer <- if (identical(transfer_method, "adbc")) sql_to_pq_adbc else sql_to_pq
+  .write_with_archive(out_file, archive, archive_dir, function(path) {
+    writer(con = con, sql = sql, out_file = path, chunk_size = chunk_size,
+           metadata = metadata, col_types = col_types)
+  })
   invisible(out_file)
 }

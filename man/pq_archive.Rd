@@ -34,7 +34,9 @@ the source file does not exist.
 \description{
 Moves a Parquet file into an archive subdirectory, appending a timestamp
 suffix derived from the file's \code{last_modified} metadata. The archived
-filename takes the form \code{<table>_<YYYYMMDDTHHMMSSz>.parquet}.
+filename takes the form \code{<table>_<YYYYMMDDTHHMMSSZ>.parquet}.
+If the name is taken, a sequence number such as \verb{_2} is added before the
+extension. Files without source dates use \code{unknown_modified}.
 }
 \details{
 Either \code{file_name} or both \code{table_name} and \code{schema} must be

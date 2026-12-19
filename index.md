@@ -51,6 +51,41 @@ Once you have installed `db2pq`, you can load into R it with
 library(db2pq)
 ```
 
+### Check local files and download missing tables
+
+The functions in this section are available in the development version on GitHub.
+
+Set `DATA_DIR` to the folder that contains your schema folders.
+If you already have a repository, keep using it.
+For a new repository in the current project, you can use
+`Sys.setenv(DATA_DIR = "./data")` for this R session.
+
+``` r
+tables <- c("crsp.dsi", "comp.funda")
+pq_data_dir_info()
+pq_check(tables)
+wrds_fetch_pq(tables, dry_run = TRUE)
+```
+
+These calls work offline. A file with a readable Parquet footer is
+`present` even if it has no recorded source date.
+If files are missing, check the folder before downloading them.
+`pq_inventory("crsp")` lists the local CRSP tables and their dimensions.
+
+`wrds_doctor()` checks local settings. To test your login or set up
+credentials interactively, run `wrds_check_credentials()` in the R console.
+Then fetch the missing tables and check again.
+
+``` r
+wrds_fetch_pq(tables)
+pq_check(tables)
+```
+
+A repeat fetch leaves existing files alone, including any marked
+`unreadable`. Inspect those files separately.
+Use `wrds_update_pq("dsi", "crsp", archive = TRUE)` to check for a newer
+version of `crsp.dsi` and keep the previous file when replacing it.
+
 ### Update a WRDS table
 
 The main WRDS-related function is `wrds_update_pq()`. By default, it

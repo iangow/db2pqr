@@ -142,13 +142,11 @@ pq_last_modified <- function(
   })
 }
 
-# Recover the original table name from an archived file stem, stripping
-# the _YYYYMMDDTHHMMSSz or _unknown suffix.
+# Older WRDS updates used "unknown" for an undated source.
 .restore_table_basename <- function(stem) {
-  m <- regmatches(stem,
-    regexpr("^(.+)_(?:\\d{8}T\\d{6}Z|unknown_modified)$", stem, perl = TRUE))
-  if (length(m) == 0) return(NULL)
-  sub("_(?:\\d{8}T\\d{6}Z|unknown_modified)$", "", stem, perl = TRUE)
+  suffix <- "_(?:[0-9]{8}T[0-9]{6}Z|unknown(?:_modified)?)(?:_[0-9]+)?$"
+  if (!grepl(suffix, stem, perl = TRUE)) return(NULL)
+  sub(suffix, "", stem, perl = TRUE)
 }
 
 # Convert a list of row lists to a sorted tibble.

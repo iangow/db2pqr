@@ -45,8 +45,7 @@
 #'   moved to the archive subdirectory before being replaced. The archived
 #'   filename is \code{<table>_<YYYYMMDDTHHMMSSz>.parquet}, where the timestamp
 #'   suffix is derived from the \code{last_modified} metadata embedded in the
-#'   existing file (i.e. the date it was last downloaded, not the incoming
-#'   WRDS table comment).
+#'   existing file. The transfer must finish successfully before archiving.
 #' @param archive_dir Name of the archive subdirectory relative to the schema
 #'   directory. Defaults to \code{"archive"}.
 #' @param alt_table_name Optional. Alternative basename for the output Parquet
@@ -88,7 +87,8 @@
 #'   wrds_update_pq("dsi", "crsp", force = TRUE)
 #'
 #'   # Limit columns and rows (useful for testing)
-#'   wrds_update_pq("dsf", "crsp", obs = 1000, keep = c("permno", "date", "ret"))
+#'   wrds_update_pq("dsf", "crsp", obs = 1000, keep = c("permno", "date", "ret"),
+#'                  alt_table_name = "dsf_sample")
 #' }
 #'
 #' @seealso \code{\link{pq_last_modified}}, \code{\link{pq_archive}}, \code{\link{pq_restore}}
@@ -180,36 +180,32 @@ wrds_update_pq <- function(
 
   message("Beginning file download at ", format(Sys.time(), tz = "UTC", usetz = TRUE), ".")
 
-  if (archive && file.exists(out_file)) {
-    existing_comment <- tryCatch(
-      arrow::open_dataset(out_file)$schema$metadata[["last_modified"]],
-      error = function(e) NULL
-    )
-    .archive_pq(out_file, out_name, existing_comment, archive_dir)
+  pq_metadata <- if (!is.null(wrds_comment) && !is.na(wrds_comment)) {
+    list(last_modified = wrds_comment)
   }
 
-  pq_metadata <- if (!is.null(wrds_comment)) list(last_modified = wrds_comment) else NULL
-
-  out_file <- db_to_pq(
-    table_name  = table_name,
-    schema      = schema,
-    data_dir    = data_dir,
-    out_file    = out_file,
-    where       = where,
-    obs         = obs,
-    keep        = keep,
-    drop        = drop,
-    rename      = rename,
-    alt_table_name = alt_table_name,
-    chunk_size  = chunk_size,
-    transfer_method = transfer_method,
-    numeric_mode = numeric_mode,
-    con         = con,
-    metadata    = pq_metadata,
-    use_comment = FALSE,
-    col_types   = col_types,
-    tz          = tz
-  )
+  .write_with_archive(out_file, archive, archive_dir, function(path) {
+    db_to_pq(
+      table_name  = table_name,
+      schema      = schema,
+      data_dir    = data_dir,
+      out_file    = path,
+      where       = where,
+      obs         = obs,
+      keep        = keep,
+      drop        = drop,
+      rename      = rename,
+      alt_table_name = alt_table_name,
+      chunk_size  = chunk_size,
+      transfer_method = transfer_method,
+      numeric_mode = numeric_mode,
+      con         = con,
+      metadata    = pq_metadata,
+      use_comment = FALSE,
+      col_types   = col_types,
+      tz          = tz
+    )
+  })
 
   message("Completed file download at ", format(Sys.time(), tz = "UTC", usetz = TRUE), ".")
 
@@ -230,27 +226,6 @@ wrds_update_pq <- function(
   }
 
   as.integer(chunk_size)
-}
-
-# Move an existing Parquet file into the archive subdirectory before replacement.
-# The archived filename is <table>_<suffix>.parquet, where suffix is derived from
-# the existing file's last_modified metadata (formatted as YYYYMMDDTHHMMSSz),
-# or "unknown" if unparseable or absent.
-.archive_pq <- function(out_file, table_name, wrds_comment, archive_dir) {
-  archive_path <- file.path(dirname(out_file), archive_dir)
-  dir.create(archive_path, recursive = TRUE, showWarnings = FALSE)
-
-  wrds_dttm <- .parse_wrds_datetime(wrds_comment)
-  suffix <- if (!is.null(wrds_dttm)) {
-    format(wrds_dttm, "%Y%m%dT%H%M%SZ", tz = "UTC")
-  } else {
-    "unknown"
-  }
-
-  dest <- file.path(archive_path, paste0(table_name, "_", suffix, ".parquet"))
-  file.rename(out_file, dest)
-  message("Archived existing file to: ", dest)
-  invisible(dest)
 }
 
 # Parse a UTC POSIXct from a WRDS table comment string.

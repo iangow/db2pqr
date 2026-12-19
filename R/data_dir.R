@@ -19,20 +19,22 @@
 #' @export
 pq_data_dir <- function(data_dir = NULL, prompt = interactive(),
                         fallback = ".") {
-  if (!is.null(data_dir) && nzchar(data_dir)) {
-    return(path.expand(data_dir))
-  }
-
-  env_data_dir <- Sys.getenv("DATA_DIR", unset = "")
-  if (nzchar(env_data_dir)) {
-    return(path.expand(env_data_dir))
-  }
-
-  if (!isTRUE(prompt)) {
-    return(path.expand(fallback))
-  }
-
+  setting <- .data_dir_setting(data_dir)
+  if (setting$source != "cwd") return(path.expand(setting$path))
+  if (!isTRUE(prompt)) return(path.expand(fallback))
   .prompt_data_dir(fallback = fallback)
+}
+
+.data_dir_setting <- function(data_dir) {
+  if (!is.null(data_dir)) {
+    if (!is.character(data_dir) || length(data_dir) != 1L || is.na(data_dir)) {
+      stop("Supply a single path for `data_dir`.", call. = FALSE)
+    }
+    if (nzchar(trimws(data_dir))) return(list(path = data_dir, source = "argument"))
+  }
+  path <- Sys.getenv("DATA_DIR")
+  if (nzchar(trimws(path))) return(list(path = path, source = "DATA_DIR"))
+  list(path = getwd(), source = "cwd")
 }
 
 .prompt_data_dir <- function(fallback = ".") {

@@ -1,3 +1,14 @@
+# db2pq (development version)
+
+* `pq_check()` and `pq_inventory()` inspect local Parquet footers and report
+  file status, dimensions, size and source metadata.
+* `pq_data_dir_info()` and `wrds_doctor()` report local settings offline.
+* `wrds_fetch_pq()` downloads missing tables only. Use `dry_run = TRUE`
+  to preview the destinations without connecting to WRDS.
+* DBI and Arrow transfers now check the completed file and row count before
+  replacing active data. WRDS updates defer archiving until the transfer
+  succeeds. Repeated archives with the same source date keep each version.
+
 # db2pq 0.0.4
 
 * Added first-class WRDS credential helpers: `wrds_get_username()`,

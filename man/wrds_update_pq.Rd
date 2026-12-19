@@ -88,8 +88,7 @@ timestamps as-is.}
 moved to the archive subdirectory before being replaced. The archived
 filename is \code{<table>_<YYYYMMDDTHHMMSSz>.parquet}, where the timestamp
 suffix is derived from the \code{last_modified} metadata embedded in the
-existing file (i.e. the date it was last downloaded, not the incoming
-WRDS table comment).}
+existing file. The transfer must finish successfully before archiving.}
 
 \item{archive_dir}{Name of the archive subdirectory relative to the schema
 directory. Defaults to \code{"archive"}.}
@@ -141,7 +140,8 @@ if (wrds_credentials_available(prompt = FALSE)) {
   wrds_update_pq("dsi", "crsp", force = TRUE)
 
   # Limit columns and rows (useful for testing)
-  wrds_update_pq("dsf", "crsp", obs = 1000, keep = c("permno", "date", "ret"))
+  wrds_update_pq("dsf", "crsp", obs = 1000, keep = c("permno", "date", "ret"),
+                 alt_table_name = "dsf_sample")
 }
 
 }

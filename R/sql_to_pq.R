@@ -1,49 +1,49 @@
 sql_to_pq <- function(con, sql, out_file, chunk_size = 100000, metadata = NULL,
                       col_types = NULL) {
+  res <- DBI::dbSendQuery(con, sql)
+  on.exit(DBI::dbClearResult(res))
+  fetch <- function() {
+    chunk <- DBI::dbFetch(res, n = chunk_size)
+    if (nrow(chunk)) arrow::Table$create(chunk)
+  }
+  .write_parquet_chunks(fetch, out_file, chunk_size, metadata, col_types)
+}
+
+# Only publish a file after both the Arrow writer and stream have closed
+# successfully and the footer agrees with the number of rows transferred.
+.write_parquet_chunks <- function(fetch, out_file, chunk_size, metadata, col_types) {
   col_types <- .normalize_arrow_col_types(col_types)
-
-  res  <- DBI::dbSendQuery(con, sql)
-  sink <- arrow::FileOutputStream$create(out_file)
+  staged <- tempfile(".db2pq-write-", tmpdir = dirname(out_file))
+  on.exit(unlink(staged, expand = FALSE))
+  sink <- arrow::FileOutputStream$create(staged)
   writer <- NULL
-  data_schema <- NULL
+  on.exit({
+    if (!is.null(writer)) try(writer$Close(), silent = TRUE)
+    if (!is.null(sink)) try(sink$close(), silent = TRUE)
+  }, add = TRUE, after = FALSE)
 
-  n_total <- 0L
-
-  tryCatch({
-    repeat {
-      chunk <- DBI::dbFetch(res, n = chunk_size)
-      if (nrow(chunk) == 0) break
-      n_total <- n_total + nrow(chunk)
-
-      if (is.null(data_schema)) {
-        tab <- arrow::Table$create(chunk)
-        schemas <- .build_arrow_schemas(tab$schema, col_types = col_types, metadata = metadata)
-        data_schema <- schemas$data_schema
-        writer <- .create_parquet_writer_from_schema(schemas$writer_schema, sink)
-        tab <- .coerce_arrow_table(tab, data_schema)
-      } else {
-        tab <- .coerce_arrow_table(arrow::Table$create(chunk), data_schema)
-      }
-      rm(chunk)
-
-      writer$WriteTable(tab, chunk_size = chunk_size)
-      rm(tab)
+  n_total <- 0
+  repeat {
+    tab <- fetch()
+    if (is.null(tab)) break
+    if (is.null(writer)) {
+      schemas <- .build_arrow_schemas(tab$schema, col_types = col_types, metadata = metadata)
+      writer <- .create_parquet_writer_from_schema(schemas$writer_schema, sink)
     }
-
-    # If we never wrote anything, don't leave a broken file behind
-    if (n_total == 0L) {
-      stop("Query returned 0 rows; no Parquet file written.")
-    }
-
-  }, finally = {
-    # Close writer first (writes footer), then sink, then DBI result
-    if (!is.null(writer)) {
-      try(writer$Close(), silent = TRUE)
-    }
-    try(sink$close(), silent = TRUE)
-    try(DBI::dbClearResult(res), silent = TRUE)
-  })
-
+    tab <- .coerce_arrow_table(tab, schemas$data_schema)
+    writer$WriteTable(tab, chunk_size = chunk_size)
+    n_total <- n_total + tab$num_rows
+    rm(tab)
+  }
+  if (!n_total) stop("Query returned 0 rows. No Parquet file written.")
+  writer$Close()
+  writer <- NULL
+  sink$close()
+  sink <- NULL
+  if (.parquet_footer(staged)$n_rows != n_total) {
+    stop("Parquet row count differs from the number of rows transferred.")
+  }
+  if (!file.rename(staged, out_file)) stop("Could not install Parquet file at ", out_file)
   invisible(out_file)
 }
 

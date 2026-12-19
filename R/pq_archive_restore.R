@@ -1,3 +1,30 @@
+# WRDS writers normally install their own validated output directly.
+# For an archived update, keep the active file in place during the transfer.
+.write_with_archive <- function(out_file, archive, archive_dir, write) {
+  if (!archive || !file.exists(out_file)) return(write(out_file))
+  if (dir.exists(out_file) || utils::file_test("-L", out_file)) {
+    stop("Cannot archive a directory or symbolic link: ", out_file)
+  }
+  staged <- tempfile(".db2pq-update-", tmpdir = dirname(out_file))
+  on.exit(unlink(staged, expand = FALSE))
+  write(staged)
+  suspendInterrupts({
+    previous <- pq_archive(file_name = out_file, archive_dir = archive_dir)
+    if (is.null(previous)) stop("Could not archive ", out_file)
+    .install_or_restore(staged, out_file, previous)
+  })
+  invisible(out_file)
+}
+
+.install_or_restore <- function(source, dest, previous) {
+  if (suppressWarnings(file.rename(source, dest))) return(invisible(dest))
+  if (!is.null(previous) && !file.exists(dest) &&
+      !suppressWarnings(file.rename(previous, dest))) {
+    stop("Could not replace ", dest, ". Previous file retained at ", previous)
+  }
+  stop("Could not install Parquet file at ", dest)
+}
+
 #' Remove a Parquet file from active or archive storage
 #'
 #' Deletes a Parquet file. By default the active file (in the schema directory)
@@ -76,7 +103,9 @@ pq_remove <- function(table_name = NULL,
 #'
 #' Moves a Parquet file into an archive subdirectory, appending a timestamp
 #' suffix derived from the file's \code{last_modified} metadata. The archived
-#' filename takes the form \code{<table>_<YYYYMMDDTHHMMSSz>.parquet}.
+#' filename takes the form \code{<table>_<YYYYMMDDTHHMMSSZ>.parquet}.
+#' If the name is taken, a sequence number such as `_2` is added before the
+#' extension. Files without source dates use `unknown_modified`.
 #'
 #' Either \code{file_name} or both \code{table_name} and \code{schema} must be
 #' provided.
@@ -137,7 +166,13 @@ pq_archive <- function(table_name = NULL,
   dir.create(archive_path, recursive = TRUE, showWarnings = FALSE)
 
   dest <- file.path(archive_path, paste0(table_basename, "_", suffix, ".parquet"))
-  file.rename(pq_file, dest)
+  # Forced updates can share a source timestamp. Retain every vintage.
+  index <- 1L
+  while (file.exists(dest) || utils::file_test("-L", dest)) {
+    index <- index + 1L
+    dest <- file.path(archive_path, paste0(table_basename, "_", suffix, "_", index, ".parquet"))
+  }
+  if (!file.rename(pq_file, dest)) stop("Could not archive ", pq_file, " at ", dest)
   message("Archived to: ", dest)
   invisible(dest)
 }
@@ -161,8 +196,9 @@ pq_archive <- function(table_name = NULL,
 #' @param archive_dir Name of the archive subdirectory. Defaults to
 #'   \code{"archive"}.
 #'
-#' @return Invisibly returns the path to the restored file, or \code{NULL} on
-#'   failure.
+#' @return Invisibly returns the restored path, or `NULL` if the source is
+#'   missing, the name is unrecognised or replacement is disabled. A failed
+#'   move raises an error after attempting to restore the previous file.
 #'
 #' @examples
 #' \dontrun{
@@ -199,33 +235,18 @@ pq_restore <- function(file_basename,
   }
 
   dest_file     <- file.path(schema_dir, paste0(table_basename, ".parquet"))
-  archived_current <- NULL
-
-  if (file.exists(dest_file)) {
-    if (archive) {
-      archived_current <- pq_archive(file_name = dest_file, archive_dir = archive_dir)
-    } else {
-      message("Destination file already exists (", dest_file,
-              "); set archive = TRUE to archive it first.")
-      return(invisible(NULL))
-    }
+  if (file.exists(dest_file) && !archive) {
+    message("Destination file already exists (", dest_file,
+            "). Set archive = TRUE to archive it first.")
+    return(invisible(NULL))
   }
 
-  ok <- tryCatch({
-    file.rename(archived_file, dest_file)
-    TRUE
-  }, error = function(e) {
-    message("Could not restore archived Parquet file: ", conditionMessage(e))
-    # Best-effort rollback: if we archived the current file but rename failed,
-    # move it back
-    if (!is.null(archived_current) && file.exists(archived_current) &&
-        !file.exists(dest_file)) {
-      try(file.rename(archived_current, dest_file), silent = TRUE)
+  suspendInterrupts({
+    previous <- if (file.exists(dest_file)) {
+      pq_archive(file_name = dest_file, archive_dir = archive_dir)
     }
-    FALSE
+    .install_or_restore(archived_file, dest_file, previous)
   })
-
-  if (!ok) return(invisible(NULL))
   message("Restored to: ", dest_file)
   invisible(dest_file)
 }

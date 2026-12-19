@@ -490,3 +490,36 @@ pgpass_has_entry <- function(host, port = 5432L, database, user,
                                    renviron = file.path(path.expand("~"), ".Renviron")) {
   .set_renviron_value("WRDS_ID", wrds_id, renviron = renviron)
 }
+
+#' Inspect local WRDS settings without connecting
+#'
+#' Checks for a username supplied directly or through `WRDS_ID` or `WRDS_USER`,
+#' a matching PostgreSQL password file entry and a password in `WRDS_PASSWORD`
+#' or `PGPASSWORD`. Does not query the keyring, prompt, modify credentials or
+#' display WRDS usernames or passwords. Use [wrds_check_credentials()] for a live
+#' login test.
+#'
+#' @inheritParams wrds_check_credentials
+#' @inheritParams pq_data_dir_info
+#' @return The one-row tibble from [pq_data_dir_info()] with logical columns
+#'   `wrds_id_set`, `wrds_pgpass_entry` and `wrds_password_set`. The entry flag
+#'   is `NA` if a password file exists but cannot be read.
+#' @examples
+#' wrds_doctor(data_dir = tempdir(), passfile = tempfile())
+#' @export
+wrds_doctor <- function(data_dir = NULL, wrds_id = NULL, passfile = NULL) {
+  info <- pq_data_dir_info(data_dir)
+  user <- .wrds_direct_username(wrds_id)
+  file <- passfile %||% pgpass_path()
+  info$wrds_id_set <- !is.null(user)
+  info$wrds_pgpass_entry <- if (is.null(user) || !file.exists(file)) {
+    FALSE
+  } else {
+    tryCatch(
+      pgpass_has_entry(WRDS_HOST, WRDS_PORT, WRDS_DB, user, file),
+      warning = function(w) NA, error = function(e) NA
+    )
+  }
+  info$wrds_password_set <- any(nzchar(Sys.getenv(c("WRDS_PASSWORD", "PGPASSWORD"))))
+  info
+}

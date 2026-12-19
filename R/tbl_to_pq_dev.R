@@ -98,44 +98,13 @@ sql_to_pq_dev <- function(con, sql, out_file, chunk_size = 100000, metadata = NU
 
 sql_to_pq_adbc <- function(con, sql, out_file, chunk_size = 100000, metadata = NULL,
                            col_types = NULL) {
-  col_types <- .normalize_arrow_col_types(col_types)
-
   res <- DBI::dbSendQueryArrow(con, sql)
-  sink <- arrow::FileOutputStream$create(out_file)
-  writer <- NULL
-  data_schema <- NULL
-  n_total <- 0L
-
-  tryCatch({
-    repeat {
-      batch <- DBI::dbFetchArrowChunk(res)
-      if (.nanoarrow_num_rows(batch) == 0L) break
-      tab <- arrow::as_arrow_table(batch)
-      n_total <- n_total + tab$num_rows
-
-      if (is.null(data_schema)) {
-        schemas <- .build_arrow_schemas(tab$schema, col_types = col_types, metadata = metadata)
-        data_schema <- schemas$data_schema
-        writer <- .create_parquet_writer_from_schema(schemas$writer_schema, sink)
-      }
-
-      tab <- .coerce_arrow_table(tab, data_schema)
-      writer$WriteTable(tab, chunk_size = chunk_size)
-      rm(tab, batch)
-    }
-
-    if (n_total == 0L) {
-      stop("Query returned 0 rows; no Parquet file written.")
-    }
-  }, finally = {
-    if (!is.null(writer)) {
-      try(writer$Close(), silent = TRUE)
-    }
-    try(sink$close(), silent = TRUE)
-    try(DBI::dbClearResult(res), silent = TRUE)
-  })
-
-  invisible(out_file)
+  on.exit(DBI::dbClearResult(res))
+  fetch <- function() {
+    batch <- DBI::dbFetchArrowChunk(res)
+    if (.nanoarrow_num_rows(batch) > 0L) arrow::as_arrow_table(batch)
+  }
+  .write_parquet_chunks(fetch, out_file, chunk_size, metadata, col_types)
 }
 
 #' Debug the ADBC chunk fetch path for a lazy `dbplyr` table

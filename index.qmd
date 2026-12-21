@@ -48,7 +48,7 @@ library(db2pq)
 
 ### Check local files and download missing tables
 
-The functions in this section are available in the development version on GitHub.
+These functions are available in `db2pq` 0.0.5 and later.
 
 Set `DATA_DIR` to the folder that contains your schema folders.
 If you already have a repository, keep using it.

@@ -1,4 +1,4 @@
-# db2pq (development version)
+# db2pq 0.0.5
 
 * `pq_check()` and `pq_inventory()` inspect local Parquet footers and report
   file status, dimensions, size and source metadata.

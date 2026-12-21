@@ -9,7 +9,7 @@
 #'   current.
 #' @param tables Optional subset of table names to process.
 #' @param views If `TRUE`, include views as well as base tables.
-#' @param chunk_size Number of rows fetched and written per chunk.
+#' @inheritParams db_to_pq
 #' @param wrds_id Optional WRDS username override.
 #' @param transfer_method Transfer backend passed to
 #'   \code{\link{wrds_update_pq}}.
@@ -34,12 +34,13 @@ wrds_schema_to_pq <- function(
     force = FALSE,
     tables = NULL,
     views = FALSE,
-    chunk_size = 100000L,
+    chunk_size = NULL,
     wrds_id = NULL,
     transfer_method = c("dbi", "adbc"),
     numeric_mode = c("decimal", "float64", "text", "raw"),
     ...) {
   transfer_method <- match.arg(transfer_method)
+  chunk_size <- .resolve_chunk_size(chunk_size, transfer_method)
   numeric_mode <- match.arg(numeric_mode)
   data_dir <- pq_data_dir(data_dir)
 

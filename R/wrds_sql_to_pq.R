@@ -12,7 +12,7 @@
 #' @param out_file Optional full output path.
 #' @param modified Optional last-modified metadata string to embed.
 #' @param alt_table_name Optional output basename when `out_file` is omitted.
-#' @param chunk_size Number of rows fetched and written per chunk.
+#' @inheritParams db_to_pq
 #' @param transfer_method Transfer backend: `"dbi"` or `"adbc"`.
 #' @param archive Whether an existing output file should be archived before
 #'   replacement.
@@ -37,7 +37,7 @@ wrds_sql_to_pq <- function(sql, table_name, schema, wrds_id = NULL,
                            archive = FALSE, archive_dir = "archive",
                            col_types = NULL) {
   transfer_method <- match.arg(transfer_method)
-  chunk_size <- .resolve_wrds_chunk_size(chunk_size, transfer_method)
+  chunk_size <- .resolve_chunk_size(chunk_size, transfer_method)
   data_dir <- pq_data_dir(data_dir)
 
   out_name <- if (!is.null(alt_table_name)) alt_table_name else table_name

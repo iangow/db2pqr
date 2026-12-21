@@ -30,7 +30,9 @@ test_that("fetch downloads missing files once and never refreshes or repairs", {
       logins <<- logins + 1L
       "test connection"
     },
-    db_to_pq = function(table_name, schema, data_dir, out_file, con, col_types, tz) {
+    db_to_pq = function(table_name, schema, data_dir, out_file, con, col_types, tz,
+                        chunk_size) {
+      expect_identical(chunk_size, "8 MiB")
       expect_identical(con, "test connection")
       expect_true(table_name %in% c("new1", "new2"))
       expect_identical(tz, "UTC")
@@ -43,7 +45,8 @@ test_that("fetch downloads missing files once and never refreshes or repairs", {
   expect_identical(wrds_fetch_pq(tables, root, TRUE)$status,
                    c("present", "unreadable", "planned", "planned"))
   expect_identical(logins, 0L)
-  result <- suppressMessages(wrds_fetch_pq(tables, root, wrds_id = "example"))
+  result <- suppressMessages(wrds_fetch_pq(tables, root, wrds_id = "example",
+                                            chunk_size = "8 MiB"))
   expect_identical(result$status, c("present", "unreadable", "downloaded", "downloaded"))
   expect_identical(wrds_fetch_pq(tables, root)$status,
                    c("present", "unreadable", "present", "present"))

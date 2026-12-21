@@ -372,6 +372,33 @@ test_that("connect_adbc_postgres routes uri through selected ADBC driver", {
   )
 })
 
+test_that("built-in type resolution is opt-in and set on the ADBC database", {
+  withr::local_envvar(DB2PQ_ADBC_POSTGRES_TYPE_RESOLVER_MODE = NA_character_)
+  local_mocked_bindings(.adbc_postgres_dbi_driver = function() "driver")
+  local_mocked_bindings(
+    dbConnect = function(drv, uri, ...) {
+      expect_identical(drv, "driver")
+      expect_identical(uri, "postgresql:///test")
+      list(...)
+    },
+    .package = "DBI"
+  )
+  expect_identical(.connect_adbc_postgres("postgresql:///test"), list())
+  withr::local_envvar(DB2PQ_ADBC_POSTGRES_TYPE_RESOLVER_MODE = "builtin")
+  expect_identical(.connect_adbc_postgres("postgresql:///test"),
+                   list(adbc.postgresql.type_resolver_mode = "builtin"))
+  withr::local_envvar(DB2PQ_ADBC_POSTGRES_TYPE_RESOLVER_MODE = "invalid")
+  expect_error(.connect_adbc_postgres("postgresql:///test"), "builtin.*unset")
+})
+
+test_that("unsupported ADBC options give actionable errors without a silent retry", {
+  withr::local_envvar(DB2PQ_ADBC_POSTGRES_TYPE_RESOLVER_MODE = "builtin")
+  local_mocked_bindings(.adbc_postgres_dbi_driver = function() "driver")
+  local_mocked_bindings(dbConnect = function(...) stop("NOT_IMPLEMENTED"),
+                        .package = "DBI")
+  expect_error(.connect_adbc_postgres("postgresql:///test"), "1.13.*unset")
+})
+
 test_that("rewrite_select_list applies numeric casts and timestamp expressions", {
   out <- db2pq:::.rewrite_select_list(
     columns = c("date", "prc", "ret"),
@@ -482,7 +509,7 @@ test_that("wrds_update_pq forwards transfer_method to db_to_pq", {
       expect_identical(table_name, "dsi")
       expect_identical(schema, "crsp")
       expect_identical(out_file, "out.parquet")
-      expect_identical(chunk_size, 100000L)
+      expect_identical(chunk_size, "64 MiB")
       expect_identical(transfer_method, "dbi")
       expect_identical(numeric_mode, "decimal")
       expect_identical(con, local_con)

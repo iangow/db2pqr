@@ -79,7 +79,7 @@ wrds_get_tables <- function(schema, wrds_id = NULL, views = FALSE) {
 #' @param data_dir Root directory of the local Parquet data repository.
 #' @param force If `FALSE`, existing output files are skipped.
 #' @param tables Optional subset of table names to export.
-#' @param chunk_size Number of rows fetched and written per chunk.
+#' @inheritParams db_to_pq
 #' @param transfer_method Transfer backend passed to \code{\link{db_to_pq}}.
 #' @param numeric_mode Numeric handling mode passed to \code{\link{db_to_pq}}.
 #' @param archive Whether existing output files should be archived before
@@ -95,12 +95,13 @@ wrds_get_tables <- function(schema, wrds_id = NULL, views = FALSE) {
 #' }
 #' @export
 db_schema_to_pq <- function(schema, data_dir = NULL,
-                            force = FALSE, tables = NULL, chunk_size = 100000L,
+                            force = FALSE, tables = NULL, chunk_size = NULL,
                             transfer_method = c("dbi", "adbc"),
                             numeric_mode = c("decimal", "float64", "text", "raw"),
                             archive = FALSE, archive_dir = "archive",
                             con = NULL, ...) {
   transfer_method <- match.arg(transfer_method)
+  chunk_size <- .resolve_chunk_size(chunk_size, transfer_method)
   numeric_mode <- match.arg(numeric_mode)
   data_dir <- pq_data_dir(data_dir)
 

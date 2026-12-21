@@ -7,7 +7,7 @@
 lazy_tbl_to_pq(
   tbl,
   out_file,
-  chunk_size = 100000L,
+  chunk_size = NULL,
   metadata = NULL,
   col_types = NULL
 )
@@ -18,8 +18,8 @@ lazy_tbl_to_pq(
 
 \item{out_file}{Full path to the output Parquet file.}
 
-\item{chunk_size}{Number of rows fetched and written per chunk. Default is
-\code{100000}.}
+\item{chunk_size}{A DBI fetch size in rows or a byte target such as
+\code{"64 MiB"} (the default). See \code{\link[=db_to_pq]{db_to_pq()}} for details.}
 
 \item{metadata}{Optional named list of schema metadata to embed in the
 Parquet file.}

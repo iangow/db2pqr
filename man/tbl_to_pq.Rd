@@ -4,21 +4,16 @@
 \alias{tbl_to_pq}
 \title{Export a lazy \code{dbplyr} table to Parquet via ADBC}
 \usage{
-tbl_to_pq(
-  tbl,
-  out_file,
-  chunk_size = 100000L,
-  metadata = NULL,
-  col_types = NULL
-)
+tbl_to_pq(tbl, out_file, chunk_size = NULL, metadata = NULL, col_types = NULL)
 }
 \arguments{
 \item{tbl}{A lazy table backed by \code{dbplyr}.}
 
 \item{out_file}{Full path to the output Parquet file.}
 
-\item{chunk_size}{Number of rows written per Parquet row group. Default is
-\code{100000}.}
+\item{chunk_size}{A maximum Parquet row group size in rows or an ADBC
+batch hint such as \code{"32 MiB"}. With \code{NULL} the driver uses its default
+(16 MiB in driver 1.13). See \code{\link[=db_to_pq]{db_to_pq()}} for details.}
 
 \item{metadata}{Optional named list of schema metadata to embed in the
 Parquet file.}

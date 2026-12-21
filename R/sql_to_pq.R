@@ -1,10 +1,23 @@
-sql_to_pq <- function(con, sql, out_file, chunk_size = 100000, metadata = NULL,
+sql_to_pq <- function(con, sql, out_file, chunk_size = "64 MiB", metadata = NULL,
                       col_types = NULL) {
   res <- DBI::dbSendQuery(con, sql)
   on.exit(DBI::dbClearResult(res))
+  n <- chunk_size
+  target <- NULL
+  if (is.character(chunk_size)) {
+    target <- .chunk_bytes(chunk_size)
+    n <- 1024L
+    chunk_size <- 100000L
+  }
+
   fetch <- function() {
-    chunk <- DBI::dbFetch(res, n = chunk_size)
-    if (nrow(chunk)) arrow::Table$create(chunk)
+    chunk <- DBI::dbFetch(res, n = n)
+    if (!nrow(chunk)) return(NULL)
+    if (!is.null(target)) {
+      n <<- .dbi_fetch_rows(chunk, target)
+      target <<- NULL
+    }
+    arrow::Table$create(chunk)
   }
   .write_parquet_chunks(fetch, out_file, chunk_size, metadata, col_types)
 }

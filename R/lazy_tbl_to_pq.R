@@ -7,8 +7,8 @@
 #' @param tbl A lazy table backed by `dbplyr`, such as the result of
 #'   `dplyr::tbl()` or a pipeline of `dplyr` verbs on a remote table.
 #' @param out_file Full path to the output Parquet file.
-#' @param chunk_size Number of rows fetched and written per chunk. Default is
-#'   `100000`.
+#' @param chunk_size A DBI fetch size in rows or a byte target such as
+#'   `"64 MiB"` (the default). See [db_to_pq()] for details.
 #' @param metadata Optional named list of schema metadata to embed in the
 #'   Parquet file.
 #' @param col_types Optional named list specifying Arrow type overrides. Values
@@ -27,8 +27,9 @@
 #' DBI::dbDisconnect(con)
 #' }
 #' @export
-lazy_tbl_to_pq <- function(tbl, out_file, chunk_size = 100000L, metadata = NULL,
+lazy_tbl_to_pq <- function(tbl, out_file, chunk_size = NULL, metadata = NULL,
                            col_types = NULL) {
+  chunk_size <- .resolve_chunk_size(chunk_size, "dbi")
   if (!requireNamespace("dbplyr", quietly = TRUE)) {
     stop("Package `dbplyr` must be installed to use `lazy_tbl_to_pq()`.")
   }

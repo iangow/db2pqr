@@ -12,8 +12,9 @@
 #'
 #' @param tbl A lazy table backed by `dbplyr`.
 #' @param out_file Full path to the output Parquet file.
-#' @param chunk_size Number of rows written per Parquet row group. Default is
-#'   `100000`.
+#' @param chunk_size A maximum Parquet row group size in rows or an ADBC
+#'   batch hint such as `"32 MiB"`. With `NULL` the driver uses its default
+#'   (16 MiB in driver 1.13). See [db_to_pq()] for details.
 #' @param metadata Optional named list of schema metadata to embed in the
 #'   Parquet file.
 #' @param col_types Optional named list specifying Arrow type overrides. Values
@@ -30,8 +31,9 @@
 #' DBI::dbDisconnect(con)
 #' }
 #' @export
-tbl_to_pq <- function(tbl, out_file, chunk_size = 100000L, metadata = NULL,
+tbl_to_pq <- function(tbl, out_file, chunk_size = NULL, metadata = NULL,
                       col_types = NULL) {
+  chunk_size <- .resolve_chunk_size(chunk_size, "adbc")
   if (!requireNamespace("dbplyr", quietly = TRUE)) {
     stop("Package `dbplyr` must be installed to use `tbl_to_pq()`.")
   }
@@ -81,7 +83,7 @@ con_to_adbi <- function(con) {
   .connect_adbc_postgres(uri)
 }
 
-sql_to_pq_dev <- function(con, sql, out_file, chunk_size = 100000, metadata = NULL,
+sql_to_pq_dev <- function(con, sql, out_file, chunk_size = 250000L, metadata = NULL,
                           col_types = NULL) {
   adbi_con <- con_to_adbi(con)
   on.exit(DBI::dbDisconnect(adbi_con), add = TRUE)
@@ -96,15 +98,27 @@ sql_to_pq_dev <- function(con, sql, out_file, chunk_size = 100000, metadata = NU
   )
 }
 
-sql_to_pq_adbc <- function(con, sql, out_file, chunk_size = 100000, metadata = NULL,
+sql_to_pq_adbc <- function(con, sql, out_file, chunk_size = 250000L, metadata = NULL,
                            col_types = NULL) {
   res <- DBI::dbSendQueryArrow(con, sql)
   on.exit(DBI::dbClearResult(res))
+  if (is.character(chunk_size)) {
+    # adbi executes the statement on the first fetch.
+    .set_adbc_batch_hint(res, .chunk_bytes(chunk_size))
+    chunk_size <- 250000L
+  }
   fetch <- function() {
     batch <- DBI::dbFetchArrowChunk(res)
     if (.nanoarrow_num_rows(batch) > 0L) arrow::as_arrow_table(batch)
   }
   .write_parquet_chunks(fetch, out_file, chunk_size, metadata, col_types)
+}
+
+.set_adbc_batch_hint <- function(res, bytes) {
+  adbcdrivermanager::adbc_statement_set_options(
+    res@statement,
+    list(adbc.postgresql.batch_size_hint_bytes = sprintf("%.0f", bytes))
+  )
 }
 
 #' Debug the ADBC chunk fetch path for a lazy `dbplyr` table
@@ -424,10 +438,29 @@ sql_to_pq_dev_debug <- function(con, sql, max_chunks = Inf) {
 }
 
 .connect_adbc_postgres <- function(uri) {
+  mode <- Sys.getenv("DB2PQ_ADBC_POSTGRES_TYPE_RESOLVER_MODE")
+  if (!mode %in% c("", "builtin")) {
+    stop("Set DB2PQ_ADBC_POSTGRES_TYPE_RESOLVER_MODE to 'builtin' or unset it.",
+         call. = FALSE)
+  }
   tryCatch(
-    DBI::dbConnect(.adbc_postgres_dbi_driver(), uri = uri),
+    {
+      driver <- .adbc_postgres_dbi_driver()
+      if (mode == "builtin") {
+        DBI::dbConnect(driver, uri = uri, adbc.postgresql.type_resolver_mode = mode)
+      } else {
+        DBI::dbConnect(driver, uri = uri)
+      }
+    },
     error = function(e) {
       msg <- conditionMessage(e)
+      if (mode == "builtin" && grepl("NOT_IMPLEMENTED|type_resolver_mode", msg)) {
+        stop(
+          "The built-in type resolver requires PostgreSQL ADBC driver 1.13 or later. ",
+          "Select a compatible driver or unset DB2PQ_ADBC_POSTGRES_TYPE_RESOLVER_MODE. ",
+          msg, call. = FALSE
+        )
+      }
       if (.is_adbc_ssl_error(msg)) {
         stop(
           msg,

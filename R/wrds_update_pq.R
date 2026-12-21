@@ -50,9 +50,7 @@
 #'   directory. Defaults to \code{"archive"}.
 #' @param alt_table_name Optional. Alternative basename for the output Parquet
 #'   file, used when the file should have a different name from \code{table_name}.
-#' @param chunk_size Number of rows fetched and written per chunk. If omitted,
-#'   defaults to \code{100000} for \code{transfer_method = "dbi"} and
-#'   \code{250000} for \code{transfer_method = "adbc"}.
+#' @inheritParams db_to_pq
 #' @param use_sas If \code{TRUE}, the last-modified date is obtained by running
 #'   \code{PROC CONTENTS} on the SAS dataset via SSH, rather than reading the
 #'   PostgreSQL table comment. Requires the \pkg{ssh} package and SSH key
@@ -118,7 +116,7 @@ wrds_update_pq <- function(
     numeric_mode = c("decimal", "float64", "text", "raw")) {
   transfer_method <- match.arg(transfer_method)
   numeric_mode <- match.arg(numeric_mode)
-  chunk_size <- .resolve_wrds_chunk_size(chunk_size, transfer_method)
+  chunk_size <- .resolve_chunk_size(chunk_size, transfer_method)
   data_dir <- pq_data_dir(data_dir)
 
   out_name <- if (!is.null(alt_table_name)) alt_table_name else table_name
@@ -210,22 +208,6 @@ wrds_update_pq <- function(
   message("Completed file download at ", format(Sys.time(), tz = "UTC", usetz = TRUE), ".")
 
   invisible(out_file)
-}
-
-.resolve_wrds_chunk_size <- function(chunk_size, transfer_method) {
-  if (is.null(chunk_size)) {
-    if (identical(transfer_method, "adbc")) {
-      return(250000L)
-    }
-    return(100000L)
-  }
-
-  if (length(chunk_size) != 1L || is.na(chunk_size) || chunk_size < 1L ||
-      trunc(chunk_size) != chunk_size) {
-    stop("`chunk_size` must be a positive whole number.", call. = FALSE)
-  }
-
-  as.integer(chunk_size)
 }
 
 # Parse a UTC POSIXct from a WRDS table comment string.

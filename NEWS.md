@@ -1,5 +1,16 @@
 # db2pq (development version)
 
+* `chunk_size` accepts byte targets such as `"64 MiB"` as well as row counts.
+  DBI now estimates the fetch size from the first 1,024 rows and targets
+  64 MiB by default. ADBC uses the driver's default fetch hint (16 MiB
+  in PostgreSQL driver 1.13) unless given an explicit byte target.
+  ADBC exports now share the WRDS default of 250,000 rows per Parquet
+  row group. Numeric overrides retain their previous meaning.
+* `wrds_fetch_pq()` accepts `chunk_size` for missing-table downloads.
+* With PostgreSQL ADBC driver 1.13 or later, set
+  `DB2PQ_ADBC_POSTGRES_TYPE_RESOLVER_MODE=builtin` to skip catalog discovery
+  for queries that use only built-in types.
+
 # db2pq 0.0.5
 
 * `pq_check()` and `pq_inventory()` inspect local Parquet footers and report

@@ -120,6 +120,25 @@ db_to_pq(
 pq_last_modified(schema = "crsp")
 ```
 
+## Choosing a chunk size
+
+DBI targets 64 MiB of R data per fetch. It measures the first 1,024 rows
+of the query result, writes them, and uses that estimate for the remaining
+fetches, up to 100,000 rows each. The estimate can be less accurate if
+later rows are wider. Peak RAM also includes conversion and writing.
+
+ADBC uses the PostgreSQL driver's batch size hint (16 MiB by default in
+driver 1.13). A larger hint can improve throughput on wide tables.
+
+```r
+wrds_update_pq("funda", "comp", chunk_size = "32 MiB")
+wrds_update_pq("funda", "comp", transfer_method = "adbc", chunk_size = "64 MiB")
+```
+
+For either backend, a number such as `chunk_size = 5000L` sets the maximum
+rows per Parquet row group. It also sets the DBI fetch size. ADBC still
+fetches batches of the size chosen by the driver.
+
 ## ADBC backend
 
 The stable default transfer path uses DBI/RPostgres. The optional ADBC path can
@@ -133,6 +152,12 @@ wrds_update_pq("dsi", "crsp", transfer_method = "adbc")
 
 If ADBC reports an SSL/libpq error, use `transfer_method = "dbi"` or install a
 current SSL-capable `adbcpostgresql` build.
+
+For tables that use only built-in PostgreSQL types, driver 1.13 or later
+can skip the initial scan of the PostgreSQL type catalog. Set
+`DB2PQ_ADBC_POSTGRES_TYPE_RESOLVER_MODE=builtin` before connecting.
+Leave this unset for composite or user-defined types.
+See the [ADBC vignette](vignettes/adbc.qmd) for driver selection.
 
 ## Parquet layout
 

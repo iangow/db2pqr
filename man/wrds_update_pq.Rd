@@ -66,9 +66,15 @@ names after renaming.}
 \item{alt_table_name}{Optional. Alternative basename for the output Parquet
 file, used when the file should have a different name from \code{table_name}.}
 
-\item{chunk_size}{Number of rows fetched and written per chunk. If omitted,
-defaults to \code{100000} for \code{transfer_method = "dbi"} and
-\code{250000} for \code{transfer_method = "adbc"}.}
+\item{chunk_size}{A positive row count or a byte target such as \code{"64 MiB"}.
+With \code{NULL}, DBI targets \verb{64 MiB} of R data per fetch and ADBC uses
+the PostgreSQL driver's default batch hint (16 MiB in driver 1.13).
+For byte targets DBI measures the first 1,024 rows, writes them, then
+fetches up to 100,000 rows at a time. ADBC passes an explicit byte
+target to the driver. Supported units are B, KiB, MiB, GiB, KB, MB and GB.
+Byte targets do not limit total memory. A row count sets the DBI fetch
+size and the maximum Parquet row group size. For ADBC a row count only
+sets the row group limit (250,000 rows by default).}
 
 \item{col_types}{Optional named list specifying column type overrides. Values
 may be string type names (e.g. \code{"int32"}, \code{"float32"},

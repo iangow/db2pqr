@@ -9,7 +9,8 @@ wrds_fetch_pq(
   data_dir = NULL,
   dry_run = FALSE,
   wrds_id = NULL,
-  col_types = NULL
+  col_types = NULL,
+  chunk_size = NULL
 )
 }
 \arguments{
@@ -26,6 +27,9 @@ connecting to WRDS or creating files.}
 
 \item{col_types}{Named list of type overrides as in \code{\link[=wrds_update_pq]{wrds_update_pq()}}.
 Supply this only when requesting a single table.}
+
+\item{chunk_size}{DBI fetch size in rows or a byte target such as
+\code{"64 MiB"} (the default). Each table is sized separately. See \code{\link[=db_to_pq]{db_to_pq()}}.}
 }
 \value{
 A tibble with \code{schema}, \code{table}, \code{status} and \code{path}. Status is

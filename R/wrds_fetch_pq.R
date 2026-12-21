@@ -19,16 +19,19 @@
 #' @param wrds_id Optional WRDS username override.
 #' @param col_types Named list of type overrides as in [wrds_update_pq()].
 #'   Supply this only when requesting a single table.
+#' @param chunk_size DBI fetch size in rows or a byte target such as
+#'   `"64 MiB"` (the default). Each table is sized separately. See [db_to_pq()].
 #' @return A tibble with `schema`, `table`, `status` and `path`. Status is
 #'   `"present"`, `"unreadable"`, `"planned"` (dry run) or `"downloaded"`.
 #' @examples
 #' wrds_fetch_pq(c("crsp.dsi", "comp.funda"), data_dir = tempfile(), dry_run = TRUE)
 #' @export
 wrds_fetch_pq <- function(tables, data_dir = NULL, dry_run = FALSE,
-                          wrds_id = NULL, col_types = NULL) {
+                          wrds_id = NULL, col_types = NULL, chunk_size = NULL) {
   if (!is.logical(dry_run) || length(dry_run) != 1L || is.na(dry_run)) {
     stop("Supply TRUE or FALSE for `dry_run`.", call. = FALSE)
   }
+  chunk_size <- .resolve_chunk_size(chunk_size, "dbi")
   info <- pq_data_dir_info(data_dir)
   plan <- pq_check(tables, data_dir = info$data_dir)
   plan <- plan[c("schema", "table", "status", "path")]
@@ -61,19 +64,20 @@ wrds_fetch_pq <- function(tables, data_dir = NULL, dry_run = FALSE,
   on.exit(DBI::dbDisconnect(con))
   for (i in missing) {
     message("Downloading ", plan$schema[i], ".", plan$table[i], ".")
-    .fetch_table(con, plan$schema[i], plan$table[i], info$data_dir, plan$path[i], col_types)
+    .fetch_table(con, plan$schema[i], plan$table[i], info$data_dir, plan$path[i],
+                 col_types, chunk_size)
     plan$status[i] <- "downloaded"
   }
   plan
 }
 
-.fetch_table <- function(con, schema, table, data_dir, path, col_types) {
+.fetch_table <- function(con, schema, table, data_dir, path, col_types, chunk_size = NULL) {
   # Publish with create-if-absent semantics, even if a second writer
   # finishes between our initial check and the end of the transfer.
   staged <- tempfile(".db2pq-fetch-", tmpdir = dirname(path))
   on.exit(unlink(staged, expand = FALSE))
   db_to_pq(table, schema, data_dir = data_dir, out_file = staged,
-           con = con, col_types = col_types, tz = "UTC")
+           con = con, col_types = col_types, tz = "UTC", chunk_size = chunk_size)
   if (suppressWarnings(file.link(staged, path))) return(invisible(path))
   .install_without_links(staged, path)
 }

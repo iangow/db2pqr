@@ -19,7 +19,15 @@
 #' @param rename Optional named character vector or list mapping source column
 #'   names to output column names, e.g. `c(conm = "company_name")`.
 #' @param alt_table_name Optional output basename when `out_file` is omitted.
-#' @param chunk_size Number of rows fetched and written per chunk.
+#' @param chunk_size A positive row count or a byte target such as `"64 MiB"`.
+#'   With `NULL`, DBI targets `64 MiB` of R data per fetch and ADBC uses
+#'   the PostgreSQL driver's default batch hint (16 MiB in driver 1.13).
+#'   For byte targets DBI measures the first 1,024 rows, writes them, then
+#'   fetches up to 100,000 rows at a time. ADBC passes an explicit byte
+#'   target to the driver. Supported units are B, KiB, MiB, GiB, KB, MB and GB.
+#'   Byte targets do not limit total memory. A row count sets the DBI fetch
+#'   size and the maximum Parquet row group size. For ADBC a row count only
+#'   sets the row group limit (250,000 rows by default).
 #' @param transfer_method Transfer backend: `"dbi"` for the stable DBI path or
 #'   `"adbc"` for the optional Arrow/ADBC path.
 #' @param numeric_mode Numeric handling mode for PostgreSQL `numeric` columns.
@@ -64,7 +72,7 @@ db_to_pq <- function(
     drop = NULL,
     rename = NULL,
     alt_table_name = NULL,
-    chunk_size = 100000L,
+    chunk_size = NULL,
     transfer_method = c("dbi", "adbc"),
     numeric_mode = c("decimal", "float64", "text", "raw"),
     con = NULL,
@@ -73,6 +81,7 @@ db_to_pq <- function(
     col_types = NULL,
     tz = NULL) {
   transfer_method <- match.arg(transfer_method)
+  chunk_size <- .resolve_chunk_size(chunk_size, transfer_method)
   numeric_mode <- match.arg(numeric_mode)
   data_dir <- pq_data_dir(data_dir)
 

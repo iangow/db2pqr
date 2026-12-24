@@ -25,6 +25,9 @@ reference:
     desc: >
       Functions for creating Parquet data from WRDS.
     contents:
+      - check_data
+      - fetch_data
+      - update_data
       - wrds_fetch_pq
       - wrds_update_pq
       - wrds_schema_to_pq

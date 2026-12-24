@@ -1,5 +1,15 @@
 # db2pq (development version)
 
+* Release coordination: development `farr` 1.2.0.9000 requires development
+  `db2pq` >= 0.0.5.9001, which is not yet on CRAN. For the planned early-2027
+  updates, release `db2pq` first and wait for its Windows binaries before
+  releasing the dependent `farr`. The older `farr` 1.2.0 source at `7da3adb`
+  remains compatible with CRAN `db2pq` 0.0.5 and the newer `db2pq` API.
+
+* `check_data()`, `fetch_data()` and `update_data()` select project WRDS inputs
+  from a TOML manifest. They accept exact dataset keys, support custom selection
+  sections, and offer offline checks and previews. `RcppTOML` is now required.
+
 * `chunk_size` accepts byte targets such as `"64 MiB"` as well as row counts.
   DBI now estimates the fetch size from the first 1,024 rows and targets
   64 MiB by default. ADBC uses the driver's default fetch hint (16 MiB

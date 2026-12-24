@@ -39,6 +39,42 @@ if (live_repo) {
 This article outlines some ideas related to the task that `db2pq` is designed to support: 
 building and maintaining a local Parquet repository of data from WRDS and other sources.
 
+## Project manifests
+
+Use `data_manifest.toml` to declare the WRDS inputs for a project:
+
+```toml
+[[wrds]]
+tables = ["comp.funda", "crsp.dsi"]
+
+[datasets]
+analysis = ["comp.funda"]
+intro = []
+
+[helpers]
+analysis = ["crsp.dsi"]
+```
+
+From the project folder, check local files and preview missing downloads:
+
+```{r, eval = FALSE}
+db2pq::check_data("analysis")
+db2pq::fetch_data("analysis", dry_run = TRUE)
+```
+
+These calls are offline. Set `DATA_DIR` to the repository root or supply
+`data_dir` explicitly. After inspecting the preview, use `fetch_data("analysis")`
+to download missing files. For a deliberate refresh, use
+`update_data("analysis", archive = TRUE)`. Existing unreadable files are left
+unchanged. A readable footer does not prove completeness or freshness.
+
+Omit the dataset to select all keys, or pass a vector to select several.
+Keys are matched exactly; filenames and suffixes receive no special handling.
+Use `section = "chapters"` with a manifest that uses `[chapters]` instead of
+`[datasets]`. The `farr` wrappers provide the book's chapter filename aliases.
+These functions require the development version of `db2pq` (>= 0.0.5.9001),
+which is not yet on CRAN.
+
 ##  Some concepts in data management
 
 ### Scope

@@ -1,23 +1,28 @@
-local_rebind <- function(name, value, env) {
-  old <- get(name, envir = env, inherits = FALSE)
-  unlockBinding(name, env)
-  assign(name, value, envir = env)
-  lockBinding(name, env)
-
-  function() {
-    unlockBinding(name, env)
-    assign(name, old, envir = env)
-    lockBinding(name, env)
-  }
+# Keep authentication unit tests independent of the machine running them.
+# Tests override these guards when exercising a mocked connection or keyring.
+local_auth_environment <- function(env = parent.frame()) {
+  root <- withr::local_tempdir(.local_envir = env)
+  withr::local_envvar(
+    WRDS_ID = NA_character_, WRDS_USER = NA_character_,
+    WRDS_PASSWORD = NA_character_, PGPASSWORD = NA_character_,
+    PGPASSFILE = file.path(root, "pgpass"), .local_envir = env
+  )
+  testthat::local_mocked_bindings(
+    key_get = function(...) stop("Unexpected keyring lookup in authentication test"),
+    .package = "keyring", .env = env
+  )
+  testthat::local_mocked_bindings(
+    dbConnect = function(...) stop("Unexpected database connection in authentication test"),
+    .package = "DBI", .env = env
+  )
+  testthat::local_mocked_bindings(
+    wrds_connect = function(...) stop("Unexpected WRDS connection in authentication test"),
+    .package = "wrds", .env = env
+  )
 }
 
 test_that("wrds_get_username honors explicit and environment values", {
-  old_id <- Sys.getenv("WRDS_ID", unset = NA_character_)
-  old_user <- Sys.getenv("WRDS_USER", unset = NA_character_)
-  on.exit({
-    if (is.na(old_id)) Sys.unsetenv("WRDS_ID") else Sys.setenv(WRDS_ID = old_id)
-    if (is.na(old_user)) Sys.unsetenv("WRDS_USER") else Sys.setenv(WRDS_USER = old_user)
-  }, add = TRUE)
+  local_auth_environment()
 
   Sys.unsetenv("WRDS_ID")
   Sys.unsetenv("WRDS_USER")
@@ -31,6 +36,7 @@ test_that("wrds_get_username honors explicit and environment values", {
 })
 
 test_that("wrds_conninfo builds uri and dbi args", {
+  local_auth_environment()
   uri <- db2pq::wrds_conninfo("ian", format = "uri")
   expect_identical(
     uri,
@@ -46,33 +52,24 @@ test_that("wrds_conninfo builds uri and dbi args", {
 })
 
 test_that("DBI WRDS connections prefer explicit and environment usernames", {
-  old_id <- Sys.getenv("WRDS_ID", unset = NA_character_)
-  old_user <- Sys.getenv("WRDS_USER", unset = NA_character_)
-  on.exit({
-    if (is.na(old_id)) Sys.unsetenv("WRDS_ID") else Sys.setenv(WRDS_ID = old_id)
-    if (is.na(old_user)) Sys.unsetenv("WRDS_USER") else Sys.setenv(WRDS_USER = old_user)
-  }, add = TRUE)
+  local_auth_environment()
 
   local_con <- structure(list(), class = "TestConnection")
   users <- character()
 
-  restore_wrds_connect <- local_rebind(
-    "wrds_connect",
-    function(...) stop("Unexpected wrds fallback"),
-    env = asNamespace("wrds")
+  local_mocked_bindings(
+    wrds_connect = function(...) stop("Unexpected wrds fallback"),
+    .package = "wrds"
   )
-  on.exit(restore_wrds_connect(), add = TRUE)
 
-  restore_db_connect <- local_rebind(
-    "dbConnect",
-    function(drv, ...) {
+  local_mocked_bindings(
+    dbConnect = function(drv, ...) {
       info <- list(...)
       users <<- c(users, info$user)
       local_con
     },
-    env = asNamespace("DBI")
+    .package = "DBI"
   )
-  on.exit(restore_db_connect(), add = TRUE)
 
   Sys.setenv(WRDS_ID = "from_id", WRDS_USER = "from_user")
   expect_identical(db2pq:::.wrds_connect_dbi(), local_con)
@@ -84,21 +81,20 @@ test_that("DBI WRDS connections prefer explicit and environment usernames", {
 })
 
 test_that("public DBI WRDS connection uses db2pq authentication", {
+  local_auth_environment()
   passfile <- tempfile()
   unlink(passfile)
   local_con <- structure(list(), class = "TestConnection")
   users <- character()
 
-  restore_db_connect <- local_rebind(
-    "dbConnect",
-    function(drv, ...) {
+  local_mocked_bindings(
+    dbConnect = function(drv, ...) {
       info <- list(...)
       users <<- c(users, info$user)
       local_con
     },
-    env = asNamespace("DBI")
+    .package = "DBI"
   )
-  on.exit(restore_db_connect(), add = TRUE)
 
   expect_identical(
     db2pq::wrds_connect_dbi("explicit", prompt = FALSE, passfile = passfile),
@@ -108,64 +104,44 @@ test_that("public DBI WRDS connection uses db2pq authentication", {
 })
 
 test_that("DBI WRDS connections fall back to wrds keyring connection", {
-  old_id <- Sys.getenv("WRDS_ID", unset = NA_character_)
-  old_user <- Sys.getenv("WRDS_USER", unset = NA_character_)
-  on.exit({
-    if (is.na(old_id)) Sys.unsetenv("WRDS_ID") else Sys.setenv(WRDS_ID = old_id)
-    if (is.na(old_user)) Sys.unsetenv("WRDS_USER") else Sys.setenv(WRDS_USER = old_user)
-  }, add = TRUE)
+  local_auth_environment()
   Sys.unsetenv("WRDS_ID")
   Sys.unsetenv("WRDS_USER")
 
   fallback_con <- structure(list(), class = "TestConnection")
 
-  restore_key_get <- local_rebind(
-    "key_get",
-    function(...) "keyring-user",
-    env = asNamespace("keyring")
+  local_mocked_bindings(
+    key_get = function(...) "keyring-user",
+    .package = "keyring"
   )
-  on.exit(restore_key_get(), add = TRUE)
 
-  restore_wrds_connect <- local_rebind(
-    "wrds_connect",
-    function(...) fallback_con,
-    env = asNamespace("wrds")
+  local_mocked_bindings(
+    wrds_connect = function(...) fallback_con,
+    .package = "wrds"
   )
-  on.exit(restore_wrds_connect(), add = TRUE)
 
-  restore_db_connect <- local_rebind(
-    "dbConnect",
-    function(...) stop("Unexpected direct DBI connection"),
-    env = asNamespace("DBI")
+  local_mocked_bindings(
+    dbConnect = function(...) stop("Unexpected direct DBI connection"),
+    .package = "DBI"
   )
-  on.exit(restore_db_connect(), add = TRUE)
 
   expect_identical(db2pq:::.wrds_connect_dbi(), fallback_con)
 })
 
 test_that("wrds_get_username prompts after configured sources fail", {
-  old_id <- Sys.getenv("WRDS_ID", unset = NA_character_)
-  old_user <- Sys.getenv("WRDS_USER", unset = NA_character_)
-  on.exit({
-    if (is.na(old_id)) Sys.unsetenv("WRDS_ID") else Sys.setenv(WRDS_ID = old_id)
-    if (is.na(old_user)) Sys.unsetenv("WRDS_USER") else Sys.setenv(WRDS_USER = old_user)
-  }, add = TRUE)
+  local_auth_environment()
   Sys.unsetenv("WRDS_ID")
   Sys.unsetenv("WRDS_USER")
 
-  restore_key_get <- local_rebind(
-    "key_get",
-    function(...) stop("No keyring username"),
-    env = asNamespace("keyring")
+  local_mocked_bindings(
+    key_get = function(...) stop("No keyring username"),
+    .package = "keyring"
   )
-  on.exit(restore_key_get(), add = TRUE)
 
-  restore_prompt <- local_rebind(
-    ".wrds_prompt_username",
-    function() "prompted-user",
-    env = asNamespace("db2pq")
+  local_mocked_bindings(
+    .wrds_prompt_username = function() "prompted-user",
+    .package = "db2pq"
   )
-  on.exit(restore_prompt(), add = TRUE)
 
   expect_identical(
     db2pq::wrds_get_username(prompt = TRUE),
@@ -174,6 +150,7 @@ test_that("wrds_get_username prompts after configured sources fail", {
 })
 
 test_that(".Renviron WRDS_ID persistence replaces duplicates", {
+  local_auth_environment()
   renviron <- tempfile()
   writeLines(c(
     "DATA_DIR=~/pq_data",
@@ -197,14 +174,7 @@ test_that(".Renviron WRDS_ID persistence replaces duplicates", {
 })
 
 test_that("pgpass_path honors PGPASSFILE", {
-  old_pgpassfile <- Sys.getenv("PGPASSFILE", unset = NA_character_)
-  on.exit({
-    if (is.na(old_pgpassfile)) {
-      Sys.unsetenv("PGPASSFILE")
-    } else {
-      Sys.setenv(PGPASSFILE = old_pgpassfile)
-    }
-  }, add = TRUE)
+  local_auth_environment()
 
   Sys.setenv(PGPASSFILE = "~/db2pq-test-pgpass")
   expect_identical(
@@ -214,6 +184,7 @@ test_that("pgpass_path honors PGPASSFILE", {
 })
 
 test_that("pgpass entries escape and replace exact targets", {
+  local_auth_environment()
   passfile <- tempfile()
   writeLines(c(
     "# existing entries",
@@ -246,31 +217,28 @@ test_that("pgpass entries escape and replace exact targets", {
 })
 
 test_that("direct WRDS connections save prompted passwords after success", {
+  local_auth_environment()
   passfile <- tempfile()
   unlink(passfile)
   local_con <- structure(list(), class = "TestConnection")
 
-  restore_prompt <- local_rebind(
-    ".wrds_prompt_password",
-    function(wrds_id) {
+  local_mocked_bindings(
+    .wrds_prompt_password = function(wrds_id) {
       expect_identical(wrds_id, "ian")
       "prompted-password"
     },
-    env = asNamespace("db2pq")
+    .package = "db2pq"
   )
-  on.exit(restore_prompt(), add = TRUE)
 
-  restore_db_connect <- local_rebind(
-    "dbConnect",
-    function(drv, ...) {
+  local_mocked_bindings(
+    dbConnect = function(drv, ...) {
       info <- list(...)
       expect_identical(info$user, "ian")
       expect_identical(info$password, "prompted-password")
       local_con
     },
-    env = asNamespace("DBI")
+    .package = "DBI"
   )
-  on.exit(restore_db_connect(), add = TRUE)
 
   expect_message(
     con <- db2pq:::.wrds_connect_dbi_user(
@@ -291,38 +259,27 @@ test_that("direct WRDS connections save prompted passwords after success", {
 })
 
 test_that("direct WRDS connections consume WRDS_PASSWORD and save pgpass", {
-  old_password <- Sys.getenv("WRDS_PASSWORD", unset = NA_character_)
-  on.exit({
-    if (is.na(old_password)) {
-      Sys.unsetenv("WRDS_PASSWORD")
-    } else {
-      Sys.setenv(WRDS_PASSWORD = old_password)
-    }
-  }, add = TRUE)
+  local_auth_environment()
   Sys.setenv(WRDS_PASSWORD = "env-password")
 
   passfile <- tempfile()
   unlink(passfile)
   local_con <- structure(list(), class = "TestConnection")
 
-  restore_prompt <- local_rebind(
-    ".wrds_prompt_password",
-    function(...) stop("Unexpected password prompt"),
-    env = asNamespace("db2pq")
+  local_mocked_bindings(
+    .wrds_prompt_password = function(...) stop("Unexpected password prompt"),
+    .package = "db2pq"
   )
-  on.exit(restore_prompt(), add = TRUE)
 
-  restore_db_connect <- local_rebind(
-    "dbConnect",
-    function(drv, ...) {
+  local_mocked_bindings(
+    dbConnect = function(drv, ...) {
       info <- list(...)
       expect_identical(info$user, "ian")
       expect_identical(info$password, "env-password")
       local_con
     },
-    env = asNamespace("DBI")
+    .package = "DBI"
   )
-  on.exit(restore_db_connect(), add = TRUE)
 
   expect_message(
     con <- db2pq:::.wrds_connect_dbi_user(
@@ -346,37 +303,30 @@ test_that("direct WRDS connections consume WRDS_PASSWORD and save pgpass", {
 })
 
 test_that("wrds_check_credentials reports saved prompted passwords", {
+  local_auth_environment()
   passfile <- tempfile()
   unlink(passfile)
   local_con <- structure(list(), class = "TestConnection")
 
-  restore_prompt <- local_rebind(
-    ".wrds_prompt_password",
-    function(wrds_id) "prompted-password",
-    env = asNamespace("db2pq")
+  local_mocked_bindings(
+    .wrds_prompt_password = function(wrds_id) "prompted-password",
+    .package = "db2pq"
   )
-  on.exit(restore_prompt(), add = TRUE)
 
-  restore_db_connect <- local_rebind(
-    "dbConnect",
-    function(drv, ...) local_con,
-    env = asNamespace("DBI")
+  local_mocked_bindings(
+    dbConnect = function(drv, ...) local_con,
+    .package = "DBI"
   )
-  on.exit(restore_db_connect(), add = TRUE)
 
-  restore_disconnect <- local_rebind(
-    "dbDisconnect",
-    function(conn, ...) invisible(TRUE),
-    env = asNamespace("DBI")
+  local_mocked_bindings(
+    dbDisconnect = function(conn, ...) invisible(TRUE),
+    .package = "DBI"
   )
-  on.exit(restore_disconnect(), add = TRUE)
 
-  restore_get_query <- local_rebind(
-    "dbGetQuery",
-    function(conn, statement, ...) data.frame(ok = 1L),
-    env = asNamespace("DBI")
+  local_mocked_bindings(
+    dbGetQuery = function(conn, statement, ...) data.frame(ok = 1L),
+    .package = "DBI"
   )
-  on.exit(restore_get_query(), add = TRUE)
 
   expect_message(
     result <- db2pq::wrds_check_credentials(
@@ -391,21 +341,14 @@ test_that("wrds_check_credentials reports saved prompted passwords", {
 })
 
 test_that("wrds_check_credentials is safe when username is unavailable", {
-  old_id <- Sys.getenv("WRDS_ID", unset = NA_character_)
-  old_user <- Sys.getenv("WRDS_USER", unset = NA_character_)
-  on.exit({
-    if (is.na(old_id)) Sys.unsetenv("WRDS_ID") else Sys.setenv(WRDS_ID = old_id)
-    if (is.na(old_user)) Sys.unsetenv("WRDS_USER") else Sys.setenv(WRDS_USER = old_user)
-  }, add = TRUE)
+  local_auth_environment()
   Sys.unsetenv("WRDS_ID")
   Sys.unsetenv("WRDS_USER")
 
-  restore_key_get <- local_rebind(
-    "key_get",
-    function(...) stop("no keyring username"),
-    env = asNamespace("keyring")
+  local_mocked_bindings(
+    key_get = function(...) stop("no keyring username"),
+    .package = "keyring"
   )
-  on.exit(restore_key_get(), add = TRUE)
 
   result <- db2pq::wrds_check_credentials(prompt = FALSE, save = FALSE)
   expect_false(result$ok)
@@ -413,6 +356,7 @@ test_that("wrds_check_credentials is safe when username is unavailable", {
 })
 
 test_that("pgpass_find matches wildcard and escaped entries", {
+  local_auth_environment()
   passfile <- tempfile()
   writeLines(c(
     "localhost:5432:demo:ian:secret",

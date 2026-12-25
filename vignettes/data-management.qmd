@@ -41,7 +41,32 @@ building and maintaining a local Parquet repository of data from WRDS and other 
 
 ## Project manifests
 
-Use `data_manifest.toml` to declare the WRDS inputs for a project:
+A minimal `data_manifest.toml` needs no chapter or dataset section:
+
+```toml
+[[wrds]]
+tables = ["comp.funda", "crsp.dsi"]
+```
+
+```r
+db2pq::check_data(data_dir = "./data")
+db2pq::fetch_data(data_dir = "./data", dry_run = TRUE)
+```
+
+Omitting the dataset selects all download groups in their declared order.
+Checks and previews are offline; they do not create files or contact WRDS.
+After checking the destination and configuring access, use
+`fetch_data(data_dir = "./data")` to download missing files. For a deliberate
+refresh, use `update_data(data_dir = "./data", archive = TRUE)`.
+Existing unreadable files are left unchanged. A readable footer does not prove
+completeness or freshness.
+
+For optional named selections, add `[datasets]` and, if needed, `[helpers]`.
+Use `section = "chapters"` with a book manifest. Explicit selections require
+their section to exist; filenames and suffixes are not transformed.
+Minimal manifests require the development version of `db2pq` (>= 0.0.5.9002).
+
+For example, a project with named selections can use:
 
 ```toml
 [[wrds]]
@@ -72,7 +97,7 @@ Omit the dataset to select all keys, or pass a vector to select several.
 Keys are matched exactly; filenames and suffixes receive no special handling.
 Use `section = "chapters"` with a manifest that uses `[chapters]` instead of
 `[datasets]`. The `farr` wrappers provide the book's chapter filename aliases.
-These functions require the development version of `db2pq` (>= 0.0.5.9001),
+These functions require the development version of `db2pq` (>= 0.0.5.9002),
 which is not yet on CRAN.
 
 ##  Some concepts in data management

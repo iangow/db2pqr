@@ -18,7 +18,8 @@ update_data(dataset = NULL, archive = FALSE, dry_run = FALSE,
 }
 \arguments{
 \item{dataset}{Character vector of exact keys in the manifest's selection
-section. Omit to select all keys. Filenames and suffixes are not transformed.}
+section. Omit to select all keys, or all download groups in a minimal
+manifest with no selection section. Filenames and suffixes are not transformed.}
 \item{data_dir}{Root of the Parquet repository. Defaults to \code{DATA_DIR}.
 A nonempty path is required when the selection contains WRDS tables.}
 \item{manifest}{Path to the project's TOML manifest.}
@@ -44,6 +45,12 @@ Parquet files offline. \code{fetch_data()} downloads missing tables only.
 missing ones. All three functions leave unreadable files alone.
 }
 \details{
+A minimal manifest needs only \code{[[wrds]]} groups with \code{tables} arrays.
+Omit \code{dataset} and keep the default \code{section = "datasets"} to select every
+download group without requiring a chapter or dataset section. Named
+selections and \code{[helpers]} are optional; nonempty helper entries require
+matching keys in the selection section.
+
 The selection section maps keys to arrays of \code{schema.table} names. Optional
 \code{[helpers]} entries add tables for those same keys. Each \code{[[wrds]]} group lists
 \code{tables} in download order. Tables are deduplicated across selected keys.
@@ -58,6 +65,9 @@ These functions cover WRDS tables only, not other project inputs.
 }
 \examples{
 manifest <- tempfile(fileext = ".toml")
+writeLines(c('[[wrds]]', 'tables = ["comp.funda", "crsp.dsi"]'), manifest)
+fetch_data(manifest = manifest, data_dir = tempfile(), dry_run = TRUE)
+# Optionally add named selections.
 writeLines(c('[[wrds]]', 'tables = ["comp.funda", "crsp.dsi"]',
              '[datasets]', 'analysis = ["comp.funda"]', 'intro = []',
              '[helpers]', 'analysis = ["crsp.dsi"]'), manifest)

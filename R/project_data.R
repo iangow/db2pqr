@@ -6,7 +6,8 @@
 #' missing ones. All three functions leave unreadable files alone.
 #'
 #' @param dataset Character vector of exact keys in the manifest's selection
-#'   section. Omit to select all keys. Filenames and suffixes are not transformed.
+#'   section. Omit to select all keys, or all download groups in a minimal
+#'   manifest with no selection section. Filenames and suffixes are not transformed.
 #' @param data_dir Root of the Parquet repository. Defaults to `DATA_DIR`.
 #'   A nonempty path is required when the selection contains WRDS tables.
 #' @param manifest Path to the project's TOML manifest.
@@ -19,6 +20,12 @@
 #' @param archive If `TRUE`, archive replaced files as in [wrds_update_pq()].
 #'
 #' @details
+#' A minimal manifest needs only `[[wrds]]` groups with `tables` arrays.
+#' Omit `dataset` and keep the default `section = "datasets"` to select every
+#' download group without requiring a chapter or dataset section. Named
+#' selections and `[helpers]` are optional; nonempty helper entries require
+#' matching keys in the selection section.
+#'
 #' The selection section maps keys to arrays of `schema.table` names. Optional
 #' `[helpers]` entries add tables for those same keys. Each `[[wrds]]` group lists
 #' `tables` in download order. Tables are deduplicated across selected keys.
@@ -38,6 +45,9 @@
 #'   readable or missing files `planned`. Empty selections return zero rows.
 #' @examples
 #' manifest <- tempfile(fileext = ".toml")
+#' writeLines(c('[[wrds]]', 'tables = ["comp.funda", "crsp.dsi"]'), manifest)
+#' fetch_data(manifest = manifest, data_dir = tempfile(), dry_run = TRUE)
+#' # Optionally add named selections.
 #' writeLines(c('[[wrds]]', 'tables = ["comp.funda", "crsp.dsi"]',
 #'              '[datasets]', 'analysis = ["comp.funda"]', 'intro = []',
 #'              '[helpers]', 'analysis = ["crsp.dsi"]'), manifest)

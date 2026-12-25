@@ -1,5 +1,9 @@
 # db2pq (development version)
 
+* Minimal manifests can contain only `[[wrds]]` download groups. Omit the dataset
+  to check, fetch or update every listed table, matching the Python API. Named
+  selection sections and helper tables retain their existing behavior.
+
 * Release coordination: development `farr` 1.2.0.9000 requires development
   `db2pq` >= 0.0.5.9001, which is not yet on CRAN. For the planned early-2027
   updates, release `db2pq` first and wait for its Windows binaries before

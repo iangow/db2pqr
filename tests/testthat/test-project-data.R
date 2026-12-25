@@ -52,7 +52,7 @@ test_that("invalid manifest entries fail before any transfer", {
     dataset <- c("[datasets]", 'a = ["comp.funda"]')
     wrds <- c("[[wrds]]", 'tables = ["comp.funda"]')
     expect_error(bad("[datasets"), "Cannot parse")
-    expect_error(bad(wrds), "named datasets")
+    expect_error(bad(character()), "manifest needs")
     expect_error(bad(dataset), "No .*download defined")
     expect_error(bad(c(dataset, "[helpers]", 'b = ["crsp.dsi"]')), "helpers")
     expect_error(bad(c(wrds, wrds, dataset)), "only one")
@@ -203,4 +203,142 @@ test_that("missing-file guidance contains an executable preview with actual valu
     result <- eval(parse(text = preview))
     expect_identical(result$table, c("ccmxpf_lnkhist", "funda", "dsi"))
     expect_true(all(result$status == "planned"))
+})
+
+test_that("minimal manifests select every download group without named selections", {
+    root <- withr::local_tempdir()
+    path <- project_manifest(root, c('[[wrds]]', 'tables = ["crsp.ccmxpf_lnkhist"]',
+                                    'options = ["--col-type", "lpermno=int32"]',
+                                    '[[wrds]]', 'tables = ["comp.funda", "crsp.dsi"]'))
+    data <- file.path(root, "data")
+    withr::local_envvar(DATA_DIR = NA_character_)
+    local_mocked_bindings(wrds_connect_dbi = function(...) stop("unexpected login"),
+                          wrds_update_pq = function(...) stop("unexpected update"))
+    for (fun in list(check_data, fetch_data, update_data)) {
+        expect_error(fun(manifest = path), "Set DATA_DIR")
+        expect_error(fun("analysis", manifest = path, data_dir = data), "named datasets")
+        expect_error(fun(manifest = path, section = "chapters", data_dir = data), "chapters")
+    }
+    expect_message(files <- check_data(manifest = path, data_dir = data), "db2pq::fetch_data")
+    expect_identical(files$table, c("ccmxpf_lnkhist", "funda", "dsi"))
+    expect_identical(files$schema, c("crsp", "comp", "crsp"))
+    expect_true(all(files$status == "missing"))
+    preview <- fetch_data(manifest = path, data_dir = data, dry_run = TRUE)
+    expect_identical(preview$table, files$table)
+    expect_true(all(preview$status == "planned"))
+    expect_identical(update_data(manifest = path, data_dir = data, dry_run = TRUE), preview)
+    expect_false(dir.exists(data))
+})
+
+test_that("empty minimal manifests need no directory or credentials", {
+    root <- withr::local_tempdir()
+    withr::local_envvar(DATA_DIR = NA_character_)
+    for (lines in list("wrds = []", c("wrds = []", "[helpers]"))) {
+        path <- project_manifest(root, lines)
+        for (fun in list(check_data, fetch_data, update_data)) {
+            expect_message(result <- fun(manifest = path), "No WRDS tables")
+            expect_equal(nrow(result), 0L)
+            expect_identical(names(result), c("schema", "table", "status", "path"))
+        }
+    }
+    expect_identical(list.files(root), "data_manifest.toml")
+})
+
+test_that("minimal manifests keep validation before any transfer", {
+    root <- withr::local_tempdir()
+    data <- file.path(root, "data")
+    local_mocked_bindings(wrds_fetch_pq = function(...) stop("unexpected transfer"),
+                          wrds_update_pq = function(...) stop("unexpected update"))
+    invalid <- list(
+        list(character(), "manifest needs"),
+        list(c('[wrds]', 'tables = ["comp.funda"]'), "download groups"),
+        list('wrds = {}', "download groups"),
+        list(c('[[wrds]]', 'tables = ["comp.funda"]', '[datasets]'), "named datasets"),
+        list(c('[[wrds]]', 'tables = ["comp.funda"]', '[[wrds]]',
+               'tables = ["comp.funda"]'), "only one"),
+        list(c('[[wrds]]', 'tables = ["../comp.funda"]'), "schema.table"),
+        list(c('[[wrds]]', 'tables = ["comp.funda"]', 'force = true'), "only tables"),
+        list(c('[[wrds]]', 'tables = ["comp.funda"]',
+               'options = ["--force", "true"]'), "col-type"),
+        list(c('[[wrds]]', 'tables = ["comp.funda"]',
+               'options = ["--col-type", "x=not_a_type"]'), "[Tt]ype"),
+        list(c('[[wrds]]', 'tables = ["comp.funda"]',
+               '[helpers]', 'analysis = []'), "helpers"),
+        list(c('helpers = []', '[[wrds]]', 'tables = ["comp.funda"]'), "helpers")
+    )
+    for (case in invalid) {
+        path <- project_manifest(root, case[[1]])
+        expect_error(fetch_data(manifest = path, data_dir = data), case[[2]])
+        expect_error(update_data(manifest = path, data_dir = data), case[[2]])
+    }
+    expect_false(dir.exists(data))
+})
+
+test_that("empty helper sections remain valid with named selections", {
+    root <- withr::local_tempdir()
+    path <- project_manifest(root, c('[[wrds]]', 'tables = ["comp.funda"]',
+                                    '[datasets]', 'intro = []', '[helpers]'))
+    withr::local_envvar(DATA_DIR = NA_character_)
+    local_mocked_bindings(wrds_fetch_pq = function(...) stop("unexpected transfer"),
+                          wrds_update_pq = function(...) stop("unexpected update"))
+    expect_message(result <- check_data("intro", manifest = path), "No WRDS tables")
+    expect_equal(nrow(result), 0L)
+    # An empty named selection must not fall back to all download groups.
+    expect_message(result <- fetch_data(manifest = path), "No WRDS tables")
+    expect_equal(nrow(result), 0L)
+    expect_message(result <- update_data(manifest = path), "No WRDS tables")
+    expect_equal(nrow(result), 0L)
+})
+
+test_that("minimal fetches and updates preserve download order and type overrides", {
+    root <- withr::local_tempdir()
+    path <- project_manifest(root, c('[[wrds]]', 'tables = ["crsp.ccmxpf_lnkhist"]',
+                                    'options = ["--col-type", "lpermno=int32"]',
+                                    '[[wrds]]', 'tables = ["comp.funda", "crsp.dsi"]'))
+    types <- list(lpermno = "int32")
+    fetched <- updated <- list()
+    local_mocked_bindings(
+        wrds_fetch_pq = function(tables, data_dir, dry_run, wrds_id, col_types) {
+            expect_false(dry_run)
+            expect_identical(wrds_id, "test")
+            expect_identical(normalizePath(data_dir), normalizePath(root))
+            fetched[[length(fetched) + 1L]] <<- list(tables, col_types)
+            tibble::tibble(schema = sub("[.].*", "", tables), table = sub(".*[.]", "", tables),
+                           status = "downloaded", path = data_dir)
+        },
+        wrds_update_pq = function(table_name, schema, data_dir, archive, wrds_id, col_types) {
+            expect_true(archive)
+            expect_identical(wrds_id, "test")
+            updated[[length(updated) + 1L]] <<- list(paste(schema, table_name, sep = "."), col_types)
+            dir.create(file.path(data_dir, schema), showWarnings = FALSE)
+            arrow::write_parquet(data.frame(id = 1L),
+                                 file.path(data_dir, schema, paste0(table_name, ".parquet")))
+            invisible(NULL) # Verify status from files, not the updater's return value.
+        }
+    )
+    result <- fetch_data(manifest = path, data_dir = root, wrds_id = "test")
+    expect_identical(fetched, list(list("crsp.ccmxpf_lnkhist", types),
+                                   list(c("comp.funda", "crsp.dsi"), NULL)))
+    expect_identical(result$status, rep("downloaded", 3))
+    result <- update_data(manifest = path, data_dir = root, wrds_id = "test", archive = TRUE)
+    expect_identical(updated, list(list("crsp.ccmxpf_lnkhist", types),
+                                   list("comp.funda", NULL), list("crsp.dsi", NULL)))
+    expect_identical(result$status, rep("present", 3))
+})
+
+test_that("minimal manifests leave readable and unreadable local files intact", {
+    root <- withr::local_tempdir()
+    path <- project_manifest(root, c('[[wrds]]', 'tables = ["comp.funda", "comp.company"]'))
+    dir.create(file.path(root, "comp"))
+    arrow::write_parquet(data.frame(id = 1L), file.path(root, "comp", "funda.parquet"))
+    broken <- file.path(root, "comp", "company.parquet")
+    writeLines("keep", broken)
+    local_mocked_bindings(wrds_connect_dbi = function(...) stop("unexpected login"),
+                          wrds_update_pq = function(...) stop("unexpected update"))
+    expect_message(result <- fetch_data(manifest = path, data_dir = root), "comp.company")
+    expect_identical(result$status, c("present", "unreadable"))
+    expect_message(preview <- update_data(manifest = path, data_dir = root, dry_run = TRUE),
+                   "comp.company")
+    expect_identical(preview$status, c("planned", "unreadable"))
+    expect_identical(readLines(broken), "keep")
 })

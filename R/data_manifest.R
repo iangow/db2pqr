@@ -15,33 +15,58 @@
     })
     datasets <- data[[section]]
     helpers <- data[["helpers"]]
-    if (!is.list(datasets) || !length(names(datasets)) || any(!nzchar(names(datasets)))) {
-        stop("The manifest needs a [", section, "] section with named datasets.", call. = FALSE)
+    if ("helpers" %in% names(data) &&
+        (!is.list(helpers) || (length(helpers) && is.null(names(helpers))))) {
+        stop("Use a [helpers] section mapping dataset keys to tables.", call. = FALSE)
     }
-    if (!is.null(helpers) && (!is.list(helpers) || is.null(names(helpers)) ||
-                             !all(names(helpers) %in% names(datasets)))) {
-        stop("Each [helpers] entry must name a dataset in [", section, "].", call. = FALSE)
-    }
-    if (is.null(dataset)) {
-        dataset <- names(datasets)
+    minimal <- !section %in% names(data)
+    if (minimal) {
+        if (!is.null(dataset) || section != "datasets") {
+            stop("The manifest needs a [", section, "] section with named datasets.",
+                 call. = FALSE)
+        }
+        if (length(helpers)) {
+            stop("Each [helpers] entry must name a dataset in [", section, "].",
+                 call. = FALSE)
+        }
+        if (!"wrds" %in% names(data)) {
+            stop("The manifest needs [[wrds]] downloads or a named selection section.",
+                 call. = FALSE)
+        }
+        wanted <- NULL
     } else {
-        if (!is.character(dataset) || !length(dataset) || anyNA(dataset) || any(!nzchar(dataset))) {
-            stop("Supply one or more dataset names.", call. = FALSE)
+        if (!is.list(datasets) || !length(names(datasets)) || any(!nzchar(names(datasets)))) {
+            stop("The manifest needs a [", section, "] section with named datasets.", call. = FALSE)
         }
-        unknown <- setdiff(dataset, names(datasets))
-        if (length(unknown)) {
-            stop("Unknown dataset: ", paste(unknown, collapse = ", "),
-                 ". Use a name from [", section, "].", call. = FALSE)
+        if (!all(names(helpers) %in% names(datasets))) {
+            stop("Each [helpers] entry must name a dataset in [", section, "].", call. = FALSE)
         }
+        if (is.null(dataset)) {
+            dataset <- names(datasets)
+        } else {
+            if (!is.character(dataset) || !length(dataset) || anyNA(dataset) || any(!nzchar(dataset))) {
+                stop("Supply one or more dataset names.", call. = FALSE)
+            }
+            unknown <- setdiff(dataset, names(datasets))
+            if (length(unknown)) {
+                stop("Unknown dataset: ", paste(unknown, collapse = ", "),
+                     ". Use a name from [", section, "].", call. = FALSE)
+            }
+        }
+        for (tables in c(datasets, helpers)) {
+            if (!is.null(tables)) .manifest_check_tables(tables)
+        }
+        wanted <- unique(unlist(c(datasets[dataset], helpers[dataset]), use.names = FALSE))
     }
-
-    for (tables in c(datasets, helpers)) {
-        if (!is.null(tables)) .manifest_check_tables(tables)
+    downloads <- data[["wrds"]]
+    # RcppTOML represents an empty array as NULL and a table as a named list.
+    if (!is.null(downloads) &&
+        (!is.list(downloads) || !length(downloads) || !is.null(names(downloads)))) {
+        stop("Use [[wrds]] download groups, not a [wrds] section.", call. = FALSE)
     }
-    wanted <- unique(unlist(c(datasets[dataset], helpers[dataset]), use.names = FALSE))
     groups <- list()
     defined <- character()
-    for (group in data[["wrds"]]) {
+    for (group in downloads) {
         if (!is.list(group) || !all(names(group) %in% c("tables", "options"))) {
             stop("Use only tables and options in each [[wrds]] group.", call. = FALSE)
         }
@@ -52,7 +77,7 @@
         }
         defined <- c(defined, tables)
         types <- .manifest_col_types(tables, group[["options"]])
-        selected <- tables[tables %in% wanted]
+        selected <- if (minimal) tables else tables[tables %in% wanted]
         if (length(selected)) {
             groups[[length(groups) + 1L]] <- list(tables = selected, col_types = types)
         }

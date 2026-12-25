@@ -185,3 +185,30 @@ When `archive = TRUE`, replaced files are moved to:
 ## License
 
 MIT License. See `LICENSE.md`.
+
+## Project manifests
+
+A minimal `data_manifest.toml` needs no chapter or dataset section:
+
+```toml
+[[wrds]]
+tables = ["comp.funda", "crsp.dsi"]
+```
+
+```r
+db2pq::check_data(data_dir = "./data")
+db2pq::fetch_data(data_dir = "./data", dry_run = TRUE)
+```
+
+Omitting the dataset selects all download groups in their declared order.
+Checks and previews are offline; they do not create files or contact WRDS.
+After checking the destination and configuring access, use
+`fetch_data(data_dir = "./data")` to download missing files. For a deliberate
+refresh, use `update_data(data_dir = "./data", archive = TRUE)`.
+Existing unreadable files are left unchanged. A readable footer does not prove
+completeness or freshness.
+
+For optional named selections, add `[datasets]` and, if needed, `[helpers]`.
+Use `section = "chapters"` with a book manifest. Explicit selections require
+their section to exist; filenames and suffixes are not transformed.
+Minimal manifests require the development version of `db2pq` (>= 0.0.5.9002).

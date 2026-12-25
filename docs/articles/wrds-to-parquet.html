@@ -7,8 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>WRDS to Parquet • db2pq</title>
 <script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="wrds-to-parquet_files/libs/quarto-html/popper.min.js"></script><script src="wrds-to-parquet_files/libs/quarto-html/tippy.umd.min.js"></script><link href="wrds-to-parquet_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="wrds-to-parquet_files/libs/quarto-html/light-border.css" rel="stylesheet">
@@ -23,7 +23,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">db2pq</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.5.9002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -82,7 +82,7 @@
 
 
 
-    <div class="cell">
+    <div class="cell" data-original.code="library(db2pq)">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/iangow/db2pqr" class="external-link">db2pq</a></span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -103,110 +103,49 @@
 <section class="level3"><h3 id="an-illustrative-first-run">An illustrative first run<a class="anchor" aria-label="anchor" href="#an-illustrative-first-run"></a>
 </h3>
 <p>A good table to start with is <code>comp.company</code>, which is small enough for testing:</p>
-<div class="cell">
+<div class="cell" data-original.code='wrds_update_pq("company", "comp")'>
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span><span class="st">"company"</span>, <span class="st">"comp"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Updated comp.company is available.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:12 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:13 UTC.</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span><span class="st">"company"</span>, <span class="st">"comp"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>If you run the function above and have not set up your details for a WRDS connection, you will be asked to provide these (e.g., your WRDS username and password). More discussion on this topic can be found in the article on <a href="authentication.html">authentication</a>.</p>
 <p>In addition, if you have not established <code>DATA_DIR</code>, as discussed in the article on <a href="data-management.html">data management</a>, you will be asked to provide that.</p>
 <p>Running the same command later should usually skip the download if WRDS metadata indicate that the local file is already current.</p>
-<div class="cell">
+<div class="cell" data-original.code='company_file &lt;- wrds_update_pq("company", "comp")'>
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">company_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span><span class="st">"company"</span>, <span class="st">"comp"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; comp.company already up to date.</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="va">company_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span><span class="st">"company"</span>, <span class="st">"comp"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>The resulting file is an ordinary Parquet file. It can be inspected with <code>arrow</code>, <code>dplyr</code>, DuckDB, Python, or any other tool that reads Parquet.</p>
-<div class="cell">
+<div class="cell" data-original.code='["library(arrow)","library(dplyr, warn.conflicts = FALSE)"]'>
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/apache/arrow/" class="external-link">arrow</a></span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://dplyr.tidyverse.org" class="external-link">dplyr</a></span>, warn.conflicts <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="cell">
+<div class="cell" data-original.code="read_parquet(company_file) |&gt; select(gvkey, conm, sic)">
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://arrow.apache.org/docs/r/reference/read_parquet.html" class="external-link">read_parquet</a></span><span class="op">(</span><span class="va">company_file</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">gvkey</span>, <span class="va">conm</span>, <span class="va">sic</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # A tibble: 57,652 × 3</span></span>
-<span><span class="co">#&gt;    gvkey  conm                     sic  </span></span>
-<span><span class="co">#&gt;    &lt;chr&gt;  &lt;chr&gt;                    &lt;chr&gt;</span></span>
-<span><span class="co">#&gt;  1 001000 A &amp; E PLASTIK PAK INC    3089 </span></span>
-<span><span class="co">#&gt;  2 001001 A &amp; M FOOD SERVICES INC  5812 </span></span>
-<span><span class="co">#&gt;  3 001002 AAI CORP                 3825 </span></span>
-<span><span class="co">#&gt;  4 001003 A.A. IMPORTING CO INC    5712 </span></span>
-<span><span class="co">#&gt;  5 001004 AAR CORP                 5080 </span></span>
-<span><span class="co">#&gt;  6 001005 A.B.A. INDUSTRIES INC    3724 </span></span>
-<span><span class="co">#&gt;  7 001006 ABC INDS INC             2711 </span></span>
-<span><span class="co">#&gt;  8 001007 ABKCO INDUSTRIES INC     3652 </span></span>
-<span><span class="co">#&gt;  9 001008 ABM COMPUTER SYSTEMS INC 3577 </span></span>
-<span><span class="co">#&gt; 10 001009 ABS INDUSTRIES INC       3460 </span></span>
-<span><span class="co">#&gt; # ℹ 57,642 more rows</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://arrow.apache.org/docs/r/reference/read_parquet.html" class="external-link">read_parquet</a></span><span class="op">(</span><span class="va">company_file</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">gvkey</span>, <span class="va">conm</span>, <span class="va">sic</span><span class="op">)</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="identifying-table-names-and-schemas">Identifying Table Names and Schemas<a class="anchor" aria-label="anchor" href="#identifying-table-names-and-schemas"></a>
 </h3>
 <p>WRDS uses schema names such as <code>crsp</code>, <code>comp</code>, <code>audit</code>, and <code>bank</code>.</p>
-<div class="cell">
+<div class="cell" data-original.code='wrds_update_pq("funda", "comp", obs = 1000)'>
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span><span class="st">"funda"</span>, <span class="st">"comp"</span>, obs <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>You can list tables in a WRDS schema from R:</p>
-<div class="cell">
+<div class="cell" data-original.code='["crsp_tables &lt;- wrds_get_tables("crsp", views = TRUE)","crsp_tables[1:10]"]'>
 <div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">crsp_tables</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/wrds_get_tables.html">wrds_get_tables</a></span><span class="op">(</span><span class="st">"crsp"</span>, views <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="va">crsp_tables</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">]</span></span>
-<span><span class="co">#&gt;  [1] "acti"     "asia"     "asib"     "asic"     "asio"     "asix"    </span></span>
-<span><span class="co">#&gt;  [7] "bmdebt"   "bmheader" "bmpaymts" "bmquotes"</span></span></code></pre></div>
+<span><span class="va">crsp_tables</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">10</span><span class="op">]</span></span></code></pre></div>
 </div>
 <p>Use the PostgreSQL schema name exposed by WRDS, which can differ from a short product name or SAS library name. For example, the Fama-French PostgreSQL base-table schema is <code>ff_all</code>, so a schema download starts with:</p>
-<div class="cell">
+<div class="cell" data-original.code='wrds_get_tables("ff_all")'>
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_get_tables.html">wrds_get_tables</a></span><span class="op">(</span><span class="st">"ff_all"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  [1] "factors_china"       "factors_daily"       "factors_monthly"    </span></span>
-<span><span class="co">#&gt;  [4] "fivefactors_daily"   "fivefactors_monthly" "industry12"         </span></span>
-<span><span class="co">#&gt;  [7] "industry48"          "liq_ps"              "liq_sadka"          </span></span>
-<span><span class="co">#&gt; [10] "portfolios"          "portfolios25"        "portfolios_d"</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_get_tables.html">wrds_get_tables</a></span><span class="op">(</span><span class="st">"ff_all"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>However, these tables are exposed as <strong>views</strong> in the database schema <code>ff</code>. Setting <code>views = TRUE</code> shows the underlying data made available there.</p>
-<div class="cell">
+<div class="cell" data-original.code='wrds_schema_to_pq("ff", views = TRUE)'>
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_schema_to_pq.html">wrds_schema_to_pq</a></span><span class="op">(</span><span class="st">"ff"</span>, views <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Processing 12 table(s) in schema 'ff'.</span></span>
-<span><span class="co">#&gt; No comment found for ff.factors_china.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:17 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:17 UTC.</span></span>
-<span><span class="co">#&gt; Updated ff.factors_daily is available.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:18 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:18 UTC.</span></span>
-<span><span class="co">#&gt; Updated ff.factors_monthly is available.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:19 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:19 UTC.</span></span>
-<span><span class="co">#&gt; Updated ff.fivefactors_daily is available.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:20 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:21 UTC.</span></span>
-<span><span class="co">#&gt; No comment found for ff.fivefactors_monthly.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:23 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:23 UTC.</span></span>
-<span><span class="co">#&gt; Updated ff.industry12 is available.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:24 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:24 UTC.</span></span>
-<span><span class="co">#&gt; Updated ff.industry48 is available.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:25 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:25 UTC.</span></span>
-<span><span class="co">#&gt; Updated ff.liq_ps is available.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:26 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:27 UTC.</span></span>
-<span><span class="co">#&gt; Updated ff.liq_sadka is available.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:28 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:28 UTC.</span></span>
-<span><span class="co">#&gt; Updated ff.portfolios is available.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:29 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:29 UTC.</span></span>
-<span><span class="co">#&gt; Updated ff.portfolios25 is available.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:30 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:31 UTC.</span></span>
-<span><span class="co">#&gt; Updated ff.portfolios_d is available.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:31 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:32 UTC.</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_schema_to_pq.html">wrds_schema_to_pq</a></span><span class="op">(</span><span class="st">"ff"</span>, views <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>The WRDS web query interface can also be useful for identifying the underlying schema and table behind a dataset, but once the table is known, you should download with a <code>db2pq</code> script for reproducibility.</p>
 </section></section><section class="level2"><h2 id="cleaning-and-shaping-data">Cleaning and Shaping Data<a class="anchor" aria-label="anchor" href="#cleaning-and-shaping-data"></a>
@@ -214,21 +153,18 @@
 <section class="level3"><h3 id="correcting-data-types">Correcting Data Types<a class="anchor" aria-label="anchor" href="#correcting-data-types"></a>
 </h3>
 <p>Some WRDS columns are stored in PostgreSQL with a type that is not ideal for analysis. For example, link-history identifiers in <code>crsp.ccmxpf_lnkhist</code> are often better represented as integers:</p>
-<div class="cell">
+<div class="cell" data-original.code='["wrds_update_pq(","  "ccmxpf_lnkhist", "crsp",","  col_types = list(lpermno = "int32", lpermco = "int32")",")"]'>
 <div class="sourceCode cell-code" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span></span>
 <span>  <span class="st">"ccmxpf_lnkhist"</span>, <span class="st">"crsp"</span>,</span>
 <span>  col_types <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>lpermno <span class="op">=</span> <span class="st">"int32"</span>, lpermco <span class="op">=</span> <span class="st">"int32"</span><span class="op">)</span></span>
-<span><span class="op">)</span></span>
-<span><span class="co">#&gt; Updated crsp.ccmxpf_lnkhist is available.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:33 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:33 UTC.</span></span></code></pre></div>
+<span><span class="op">)</span></span></code></pre></div>
 </div>
 </section><section class="level3"><h3 id="setting-time-zones">Setting Time Zones<a class="anchor" aria-label="anchor" href="#setting-time-zones"></a>
 </h3>
 <p>WRDS PostgreSQL often stores timestamps without time-zone information. The <code>tz</code> argument tells <code>db2pq</code> how to interpret those values before writing normalized timestamps to Parquet.</p>
 <p>For example, in the FFIEC Call Report data in the WRDS <code>bank</code> schema, timestamps should be interpreted as US Eastern time:</p>
-<div class="cell">
+<div class="cell" data-original.code='["wrds_update_pq(","  "wrds_call_rcfa_1",","  "bank",","  tz = "America/New_York"",")"]'>
 <div class="sourceCode cell-code" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span></span>
 <span>  <span class="st">"wrds_call_rcfa_1"</span>,</span>
@@ -237,7 +173,7 @@
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>Some timestamp-like fields are stored as strings. Use <code>col_types</code> with <code>tz</code> to coerce selected fields:</p>
-<div class="cell">
+<div class="cell" data-original.code='["wrds_update_pq(","  "feed03_audit_fees",","  "audit",","  keep = c("auditor_fkey", "file_accepted"),","  col_types = list(","    auditor_fkey = "int32",","    file_accepted = "timestamp"","  ),","  tz = "America/New_York",","  force = TRUE",")"]'>
 <div class="sourceCode cell-code" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span></span>
 <span>  <span class="st">"feed03_audit_fees"</span>,</span>
@@ -256,7 +192,7 @@
 <section class="level3"><h3 id="dropping-unwanted-variables">Dropping Unwanted Variables<a class="anchor" aria-label="anchor" href="#dropping-unwanted-variables"></a>
 </h3>
 <p>Some WRDS tables contain blocks of columns that are not needed for most analyses. The <code>drop</code> argument removes columns whose names match one or more regular expressions:</p>
-<div class="cell">
+<div class="cell" data-original.code='["wrds_update_pq(","  "feed02_auditor_changes",","  "audit",","  drop = "^(match|prior|closest)"",")"]'>
 <div class="sourceCode cell-code" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span></span>
 <span>  <span class="st">"feed02_auditor_changes"</span>,</span>
@@ -267,7 +203,7 @@
 </section><section class="level3"><h3 id="selecting-only-certain-variables">Selecting Only Certain Variables<a class="anchor" aria-label="anchor" href="#selecting-only-certain-variables"></a>
 </h3>
 <p>Use <code>keep</code> when you want a small subset of columns:</p>
-<div class="cell">
+<div class="cell" data-original.code='["dsf_file = wrds_update_pq(","  "dsf",","  "crsp",","  obs = 100,","  force = TRUE,","  keep = c("permno", "date", "^ret$")",")","","read_parquet(dsf_file)"]'>
 <div class="sourceCode cell-code" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dsf_file</span> <span class="op">=</span> <span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span></span>
 <span>  <span class="st">"dsf"</span>,</span>
@@ -276,31 +212,14 @@
 <span>  force <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  keep <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"permno"</span>, <span class="st">"date"</span>, <span class="st">"^ret$"</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; Forcing update based on user request.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:34 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:34 UTC.</span></span>
 <span></span>
-<span><span class="fu"><a href="https://arrow.apache.org/docs/r/reference/read_parquet.html" class="external-link">read_parquet</a></span><span class="op">(</span><span class="va">dsf_file</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # A tibble: 100 × 3</span></span>
-<span><span class="co">#&gt;    permno date           ret</span></span>
-<span><span class="co">#&gt;     &lt;int&gt; &lt;date&gt;       &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt;  1  10000 1986-01-07 NA     </span></span>
-<span><span class="co">#&gt;  2  10000 1986-01-08 -0.0244</span></span>
-<span><span class="co">#&gt;  3  10000 1986-01-09  0     </span></span>
-<span><span class="co">#&gt;  4  10000 1986-01-10  0     </span></span>
-<span><span class="co">#&gt;  5  10000 1986-01-13  0.05  </span></span>
-<span><span class="co">#&gt;  6  10000 1986-01-14  0.0476</span></span>
-<span><span class="co">#&gt;  7  10000 1986-01-15  0.0455</span></span>
-<span><span class="co">#&gt;  8  10000 1986-01-16  0.0435</span></span>
-<span><span class="co">#&gt;  9  10000 1986-01-17  0     </span></span>
-<span><span class="co">#&gt; 10  10000 1986-01-20  0     </span></span>
-<span><span class="co">#&gt; # ℹ 90 more rows</span></span></code></pre></div>
+<span><span class="fu"><a href="https://arrow.apache.org/docs/r/reference/read_parquet.html" class="external-link">read_parquet</a></span><span class="op">(</span><span class="va">dsf_file</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>Note that the arguments to <code>keep</code> are evaluated as <strong>regular expressions</strong>, so you want to use <code>"^ret$"</code> to match <code>ret</code> rather than any column <em>containing</em> <code>ret</code>. For more on regular expressions, see <a href="https://iangow.github.io/far_book/web-data.html" class="external-link">Chapter 9</a> of <em>Empirical Research in Accounting: Tools and Methods</em>.</p>
 </section><section class="level3"><h3 id="renaming-variables">Renaming Variables<a class="anchor" aria-label="anchor" href="#renaming-variables"></a>
 </h3>
 <p>Use <code>rename</code> to write output columns with preferred names:</p>
-<div class="cell">
+<div class="cell" data-original.code='["wrds_update_pq(","  "company",","  "comp",","  keep = c("gvkey", "conm", "sic"),","  alt_table_name = "sic_codes",","  rename = c(conm = "company_name")",")"]'>
 <div class="sourceCode cell-code" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span></span>
 <span>  <span class="st">"company"</span>,</span>
@@ -311,7 +230,7 @@
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>For a small documentation example, the renamed file can be written to the temporary repository:</p>
-<div class="cell">
+<div class="cell" data-original.code='["renamed_company_file &lt;- wrds_update_pq(","  "company",","  "comp",","  alt_table_name = "company_names",","  keep = c("gvkey", "conm", "sic"),","  rename = c(conm = "company_name"),","  force = TRUE",")","","read_parquet(renamed_company_file) |&gt;","  select(gvkey, company_name, sic)"]'>
 <div class="sourceCode cell-code" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">renamed_company_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span></span>
 <span>  <span class="st">"company"</span>,</span>
@@ -321,29 +240,12 @@
 <span>  rename <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>conm <span class="op">=</span> <span class="st">"company_name"</span><span class="op">)</span>,</span>
 <span>  force <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; Forcing update based on user request.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:35 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:36 UTC.</span></span>
 <span></span>
 <span><span class="fu"><a href="https://arrow.apache.org/docs/r/reference/read_parquet.html" class="external-link">read_parquet</a></span><span class="op">(</span><span class="va">renamed_company_file</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">gvkey</span>, <span class="va">company_name</span>, <span class="va">sic</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # A tibble: 57,652 × 3</span></span>
-<span><span class="co">#&gt;    gvkey  company_name             sic  </span></span>
-<span><span class="co">#&gt;    &lt;chr&gt;  &lt;chr&gt;                    &lt;chr&gt;</span></span>
-<span><span class="co">#&gt;  1 001000 A &amp; E PLASTIK PAK INC    3089 </span></span>
-<span><span class="co">#&gt;  2 001001 A &amp; M FOOD SERVICES INC  5812 </span></span>
-<span><span class="co">#&gt;  3 001002 AAI CORP                 3825 </span></span>
-<span><span class="co">#&gt;  4 001003 A.A. IMPORTING CO INC    5712 </span></span>
-<span><span class="co">#&gt;  5 001004 AAR CORP                 5080 </span></span>
-<span><span class="co">#&gt;  6 001005 A.B.A. INDUSTRIES INC    3724 </span></span>
-<span><span class="co">#&gt;  7 001006 ABC INDS INC             2711 </span></span>
-<span><span class="co">#&gt;  8 001007 ABKCO INDUSTRIES INC     3652 </span></span>
-<span><span class="co">#&gt;  9 001008 ABM COMPUTER SYSTEMS INC 3577 </span></span>
-<span><span class="co">#&gt; 10 001009 ABS INDUSTRIES INC       3460 </span></span>
-<span><span class="co">#&gt; # ℹ 57,642 more rows</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">gvkey</span>, <span class="va">company_name</span>, <span class="va">sic</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>If <code>rename</code> and <code>col_types</code> are used together, names in <code>col_types</code> refer to the output names after renaming:</p>
-<div class="cell">
+<div class="cell" data-original.code='["wrds_update_pq(","  "ccmxpf_lnkhist",","  "crsp",","  rename = c(lpermno = "permno_link"),","  col_types = list(permno_link = "int32")",")"]'>
 <div class="sourceCode cell-code" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span></span>
 <span>  <span class="st">"ccmxpf_lnkhist"</span>,</span>
@@ -355,7 +257,7 @@
 </section><section class="level3"><h3 id="selecting-only-certain-rows">Selecting Only Certain Rows<a class="anchor" aria-label="anchor" href="#selecting-only-certain-rows"></a>
 </h3>
 <p>Use <code>where</code> for SQL row filters. For Compustat annual fundamentals, a common filter is the standard industrial format, standard data format, consolidated, domestic-population set:</p>
-<div class="cell">
+<div class="cell" data-original.code="[&quot;wrds_update_pq(&quot;,&quot;  &quot;funda&quot;,&quot;,&quot;  &quot;comp&quot;,&quot;,&quot;  where = paste(&quot;,&quot;    &quot;indfmt = 'INDL'&quot;,&quot;,&quot;    &quot;AND datafmt = 'STD'&quot;,&quot;,&quot;    &quot;AND consol = 'C'&quot;,&quot;,&quot;    &quot;AND popsrc = 'D'&quot;&quot;,&quot;  )&quot;,&quot;)&quot;]">
 <div class="sourceCode cell-code" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span></span>
 <span>  <span class="st">"funda"</span>,</span>
@@ -371,12 +273,12 @@
 </section><section class="level3"><h3 id="limiting-rows-for-a-test-download">Limiting Rows for a Test Download<a class="anchor" aria-label="anchor" href="#limiting-rows-for-a-test-download"></a>
 </h3>
 <p>Use <code>obs</code> to test a download before running the full export:</p>
-<div class="cell">
+<div class="cell" data-original.code='wrds_update_pq("funda", "comp", obs = 1000)'>
 <div class="sourceCode cell-code" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span><span class="st">"funda"</span>, <span class="st">"comp"</span>, obs <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>Combining <code>keep</code>, <code>where</code>, and <code>obs</code> is a useful way to produce a small local file while developing a refresh script.</p>
-<div class="cell">
+<div class="cell" data-original.code="[&quot;funda_sample_file &lt;- wrds_update_pq(&quot;,&quot;  &quot;funda&quot;,&quot;,&quot;  &quot;comp&quot;,&quot;,&quot;  alt_table_name = &quot;funda_sample&quot;,&quot;,&quot;  keep = c(&quot;gvkey&quot;, &quot;datadate&quot;, &quot;fyear&quot;, &quot;^at$&quot;, &quot;^sale$&quot;),&quot;,&quot;  where = paste(&quot;,&quot;    &quot;indfmt = 'INDL'&quot;,&quot;,&quot;    &quot;AND datafmt = 'STD'&quot;,&quot;,&quot;    &quot;AND consol = 'C'&quot;,&quot;,&quot;    &quot;AND popsrc = 'D'&quot;&quot;,&quot;  ),&quot;,&quot;  obs = 1000,&quot;,&quot;  force = TRUE&quot;,&quot;)&quot;,&quot;&quot;,&quot;read_parquet(funda_sample_file) |&gt; glimpse()&quot;]">
 <div class="sourceCode cell-code" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">funda_sample_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span></span>
 <span>  <span class="st">"funda"</span>,</span>
@@ -392,25 +294,15 @@
 <span>  obs <span class="op">=</span> <span class="fl">1000</span>,</span>
 <span>  force <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; Forcing update based on user request.</span></span>
-<span><span class="co">#&gt; Beginning file download at 2026-06-02 21:24:36 UTC.</span></span>
-<span><span class="co">#&gt; Completed file download at 2026-06-02 21:24:37 UTC.</span></span>
 <span></span>
-<span><span class="fu"><a href="https://arrow.apache.org/docs/r/reference/read_parquet.html" class="external-link">read_parquet</a></span><span class="op">(</span><span class="va">funda_sample_file</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html" class="external-link">glimpse</a></span><span class="op">(</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Rows: 1,000</span></span>
-<span><span class="co">#&gt; Columns: 5</span></span>
-<span><span class="co">#&gt; $ gvkey    &lt;chr&gt; "001000", "001000", "001000", "001000", "001000", "001000", "…</span></span>
-<span><span class="co">#&gt; $ datadate &lt;date&gt; 1961-12-31, 1962-12-31, 1963-12-31, 1964-12-31, 1965-12-31, …</span></span>
-<span><span class="co">#&gt; $ fyear    &lt;int&gt; 1961, 1962, 1963, 1964, 1965, 1966, 1967, 1968, 1969, 1970, 1…</span></span>
-<span><span class="co">#&gt; $ at       &lt;dbl&gt; NA, NA, NA, 1.416, 2.310, 2.430, 2.456, 5.922, 28.712, 33.450…</span></span>
-<span><span class="co">#&gt; $ sale     &lt;dbl&gt; 0.900, 1.600, 1.457, 2.032, 1.688, 4.032, 3.594, 7.400, 37.39…</span></span></code></pre></div>
+<span><span class="fu"><a href="https://arrow.apache.org/docs/r/reference/read_parquet.html" class="external-link">read_parquet</a></span><span class="op">(</span><span class="va">funda_sample_file</span><span class="op">)</span> <span class="op">|&gt;</span> <span class="fu"><a href="https://pillar.r-lib.org/reference/glimpse.html" class="external-link">glimpse</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </div>
 </section></section><section class="level2"><h2 id="update-logic">Update Logic<a class="anchor" aria-label="anchor" href="#update-logic"></a>
 </h2>
 <section class="level3"><h3 id="forcing-an-update">Forcing an Update<a class="anchor" aria-label="anchor" href="#forcing-an-update"></a>
 </h3>
 <p>Use <code>force = TRUE</code> when you want to re-download even if local metadata suggest the file is current. This is useful after changing <code>keep</code>, <code>drop</code>, <code>rename</code>, <code>col_types</code>, or <code>tz</code>.</p>
-<div class="cell">
+<div class="cell" data-original.code='wrds_update_pq("funda", "comp", force = TRUE, obs = 1000)'>
 <div class="sourceCode cell-code" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span><span class="st">"funda"</span>, <span class="st">"comp"</span>, force <span class="op">=</span> <span class="cn">TRUE</span>, obs <span class="op">=</span> <span class="fl">1000</span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -418,7 +310,7 @@
 </h3>
 <p>By default, <code><a href="../reference/wrds_update_pq.html">wrds_update_pq()</a></code> compares the local Parquet metadata with WRDS PostgreSQL table comments. Some WRDS PostgreSQL tables do not have useful comments. In those cases, <code>use_sas = TRUE</code> can retrieve update metadata from the corresponding WRDS SAS dataset.</p>
 <p>Some schemas have different names on the PostgreSQL and SAS sides. For example, RavenPack’s PostgreSQL schema can differ from its SAS library:</p>
-<div class="cell">
+<div class="cell" data-original.code='["wrds_update_pq(","  "rpa_entity_mappings",","  "ravenpack_common",","  use_sas = TRUE,","  sas_schema = "rpa"",")"]'>
 <div class="sourceCode cell-code" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span></span>
 <span>  <span class="st">"rpa_entity_mappings"</span>,</span>
@@ -431,29 +323,23 @@
 </section><section class="level3"><h3 id="archiving-data-when-updating">Archiving Data When Updating<a class="anchor" aria-label="anchor" href="#archiving-data-when-updating"></a>
 </h3>
 <p>Use <code>archive = TRUE</code> when you want replaced files moved into the schema’s archive directory before the new file is written:</p>
-<div class="cell">
+<div class="cell" data-original.code='["wrds_update_pq("company", "comp", archive = TRUE)","pq_last_modified("company", "comp", archive = TRUE)"]'>
 <div class="sourceCode cell-code" id="cb23"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span><span class="st">"company"</span>, <span class="st">"comp"</span>, archive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/pq_last_modified.html">pq_last_modified</a></span><span class="op">(</span><span class="st">"company"</span>, <span class="st">"comp"</span>, archive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>Archives live under:</p>
 <pre class="text"><code>&lt;DATA_DIR&gt;/&lt;schema&gt;/archive/</code></pre>
-<div class="cell">
+<div class="cell" data-original.code='["archived_company &lt;- pq_archive("company", "comp")","basename(archived_company)","","pq_last_modified("company", "comp", archive = TRUE) |&gt;","  select(file_name, last_mod)"]'>
 <div class="sourceCode cell-code" id="cb25"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">archived_company</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/pq_archive.html">pq_archive</a></span><span class="op">(</span><span class="st">"company"</span>, <span class="st">"comp"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Archived to: db2pq-wrds-to-parquet-examples/comp/archive/company_20260602T060000Z.parquet</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">basename</a></span><span class="op">(</span><span class="va">archived_company</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "company_20260602T060000Z.parquet"</span></span>
 <span></span>
 <span><span class="fu"><a href="../reference/pq_last_modified.html">pq_last_modified</a></span><span class="op">(</span><span class="st">"company"</span>, <span class="st">"comp"</span>, archive <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span> <span class="op">|&gt;</span></span>
-<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">file_name</span>, <span class="va">last_mod</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # A tibble: 1 × 2</span></span>
-<span><span class="co">#&gt;   file_name                last_mod           </span></span>
-<span><span class="co">#&gt;   &lt;chr&gt;                    &lt;dttm&gt;             </span></span>
-<span><span class="co">#&gt; 1 company_20260602T060000Z 2026-06-02 06:00:00</span></span></code></pre></div>
+<span>  <span class="fu"><a href="https://dplyr.tidyverse.org/reference/select.html" class="external-link">select</a></span><span class="op">(</span><span class="va">file_name</span>, <span class="va">last_mod</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>The archived copy can be restored, again without touching the main <code>DATA_DIR</code>.</p>
-<div class="cell">
+<div class="cell" data-original.code='["archived_company_name &lt;- basename(archived_company)","","pq_restore(","  archived_company_name,","  "comp",","  archive = FALSE",")","","pq_last_modified("company", "comp")"]'>
 <div class="sourceCode cell-code" id="cb26"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">archived_company_name</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/basename.html" class="external-link">basename</a></span><span class="op">(</span><span class="va">archived_company</span><span class="op">)</span></span>
 <span></span>
@@ -462,15 +348,13 @@
 <span>  <span class="st">"comp"</span>,</span>
 <span>  archive <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="co">#&gt; Restored to: db2pq-wrds-to-parquet-examples/comp/company.parquet</span></span>
 <span></span>
-<span><span class="fu"><a href="../reference/pq_last_modified.html">pq_last_modified</a></span><span class="op">(</span><span class="st">"company"</span>, <span class="st">"comp"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "Company (Updated 2026-06-02)"</span></span></code></pre></div>
+<span><span class="fu"><a href="../reference/pq_last_modified.html">pq_last_modified</a></span><span class="op">(</span><span class="st">"company"</span>, <span class="st">"comp"</span><span class="op">)</span></span></code></pre></div>
 </div>
 </section></section><section class="level2"><h2 id="custom-sql">Custom SQL<a class="anchor" aria-label="anchor" href="#custom-sql"></a>
 </h2>
 <p>Use <code><a href="../reference/wrds_sql_to_pq.html">wrds_sql_to_pq()</a></code> when the object you want is better expressed as a query than as a full table export:</p>
-<div class="cell">
+<div class="cell" data-original.code="[&quot;wrds_sql_to_pq(&quot;,&quot;  &quot;SELECT permno, date, ret FROM crsp.dsf WHERE date &gt;= '2024-01-01'&quot;,&quot;,&quot;  table_name = &quot;dsf_recent&quot;,&quot;,&quot;  schema = &quot;crsp&quot;&quot;,&quot;)&quot;]">
 <div class="sourceCode cell-code" id="cb27"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/wrds_sql_to_pq.html">wrds_sql_to_pq</a></span><span class="op">(</span></span>
 <span>  <span class="st">"SELECT permno, date, ret FROM crsp.dsf WHERE date &gt;= '2024-01-01'"</span>,</span>
@@ -479,7 +363,7 @@
 <span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>For a small query result, use <code>LIMIT</code>:</p>
-<div class="cell">
+<div class="cell" data-original.code="[&quot;sql_query &lt;- &quot;&quot;,&quot;    SELECT gvkey, datadate, fyear, at, sale&quot;,&quot;    FROM comp.funda&quot;,&quot;    WHERE indfmt = 'INDL'&quot;,&quot;    AND datafmt = 'STD'&quot;,&quot;    AND consol = 'C'&quot;,&quot;    AND popsrc = 'D'&quot;,&quot;    ORDER BY gvkey, datadate&quot;,&quot;    LIMIT 20&quot;,&quot;  &quot;&quot;,&quot;&quot;,&quot;sql_file &lt;- wrds_sql_to_pq(&quot;,&quot;  sql_query,&quot;,&quot;  table_name = &quot;funda_sql_sample&quot;,&quot;,&quot;  schema = &quot;comp&quot;,&quot;,&quot;  archive = TRUE&quot;,&quot;)&quot;,&quot;&quot;,&quot;read_parquet(sql_file)&quot;]">
 <div class="sourceCode cell-code" id="cb28"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sql_query</span> <span class="op">&lt;-</span> <span class="st">"</span></span>
 <span><span class="st">    SELECT gvkey, datadate, fyear, at, sale</span></span>
@@ -499,30 +383,7 @@
 <span>  archive <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
-<span><span class="fu"><a href="https://arrow.apache.org/docs/r/reference/read_parquet.html" class="external-link">read_parquet</a></span><span class="op">(</span><span class="va">sql_file</span><span class="op">)</span></span>
-<span><span class="co">#&gt; # A tibble: 20 × 5</span></span>
-<span><span class="co">#&gt;    gvkey  datadate   fyear    at  sale</span></span>
-<span><span class="co">#&gt;    &lt;chr&gt;  &lt;date&gt;     &lt;int&gt; &lt;dbl&gt; &lt;dbl&gt;</span></span>
-<span><span class="co">#&gt;  1 001000 1961-12-31  1961 NA     0.9 </span></span>
-<span><span class="co">#&gt;  2 001000 1962-12-31  1962 NA     1.6 </span></span>
-<span><span class="co">#&gt;  3 001000 1963-12-31  1963 NA     1.46</span></span>
-<span><span class="co">#&gt;  4 001000 1964-12-31  1964  1.42  2.03</span></span>
-<span><span class="co">#&gt;  5 001000 1965-12-31  1965  2.31  1.69</span></span>
-<span><span class="co">#&gt;  6 001000 1966-12-31  1966  2.43  4.03</span></span>
-<span><span class="co">#&gt;  7 001000 1967-12-31  1967  2.46  3.59</span></span>
-<span><span class="co">#&gt;  8 001000 1968-12-31  1968  5.92  7.4 </span></span>
-<span><span class="co">#&gt;  9 001000 1969-12-31  1969 28.7  37.4 </span></span>
-<span><span class="co">#&gt; 10 001000 1970-12-31  1970 33.4  45.3 </span></span>
-<span><span class="co">#&gt; 11 001000 1971-12-31  1971 29.3  47.0 </span></span>
-<span><span class="co">#&gt; 12 001000 1972-12-31  1972 19.9  34.4 </span></span>
-<span><span class="co">#&gt; 13 001000 1973-12-31  1973 21.8  37.8 </span></span>
-<span><span class="co">#&gt; 14 001000 1974-12-31  1974 25.6  50.3 </span></span>
-<span><span class="co">#&gt; 15 001000 1975-12-31  1975 23.9  51.2 </span></span>
-<span><span class="co">#&gt; 16 001000 1976-12-31  1976 38.6  66.4 </span></span>
-<span><span class="co">#&gt; 17 001000 1977-12-31  1977 44.0  77.9 </span></span>
-<span><span class="co">#&gt; 18 001001 1978-12-31  1978 NA    NA   </span></span>
-<span><span class="co">#&gt; 19 001001 1979-12-31  1979 NA    NA   </span></span>
-<span><span class="co">#&gt; 20 001001 1980-12-31  1980 NA    NA</span></span></code></pre></div>
+<span><span class="fu"><a href="https://arrow.apache.org/docs/r/reference/read_parquet.html" class="external-link">read_parquet</a></span><span class="op">(</span><span class="va">sql_file</span><span class="op">)</span></span></code></pre></div>
 </div>
 </section><section class="level2"><h2 id="related-pages">Related Pages<a class="anchor" aria-label="anchor" href="#related-pages"></a>
 </h2>
@@ -627,7 +488,7 @@
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer>

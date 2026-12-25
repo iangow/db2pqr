@@ -26,7 +26,6 @@ Because of this order, an explicit function argument can be used to
 override environment variables or keyring defaults:
 
 ``` r
-
 wrds_update_pq("company", "comp", wrds_id = "your_wrds_id")
 ```
 
@@ -35,7 +34,6 @@ The
 function can be used to see the resolved WRDS username:
 
 ``` r
-
 wrds_get_username()
 ```
 
@@ -70,7 +68,6 @@ The
 function can be used to test the resolved WRDS username and password:
 
 ``` r
-
 wrds_check_credentials()
 ```
 
@@ -83,7 +80,6 @@ because `.pgpass` has no matching entry, it saves that password to
 An explicit password can also be checked without saving it:
 
 ``` r
-
 wrds_check_credentials(password = "your_wrds_password", save = FALSE)
 ```
 
@@ -117,7 +113,6 @@ Use
 for a live connection test:
 
 ``` r
-
 wrds_check_credentials()
 ```
 
@@ -139,7 +134,6 @@ If you already use the `wrds` package, its keyring-based setup remains a
 valid path:
 
 ``` r
-
 wrds::wrds_set_credentials()
 wrds_update_pq("company", "comp")
 ```
@@ -164,7 +158,6 @@ using SAS metadata in unattended refresh scripts.
 running R session:
 
 ``` r
-
 Sys.setenv(
   WRDS_ID = "your_wrds_id",
   DATA_DIR = "~/Dropbox/pq_data"

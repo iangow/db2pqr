@@ -54,8 +54,4 @@ A one-row tibble with `ok`, `method`, and `message` columns.
 
 ``` r
 wrds_check_credentials(prompt = FALSE, save = FALSE)
-#> # A tibble: 1 × 3
-#>   ok    method        message                              
-#>   <lgl> <chr>         <chr>                                
-#> 1 TRUE  .pgpass/libpq WRDS PostgreSQL connection succeeded.
 ```

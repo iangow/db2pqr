@@ -35,7 +35,6 @@ The related API pages are:
 Load the packages used in the examples:
 
 ``` r
-
 library(db2pq)
 library(dplyr)
 ```
@@ -43,7 +42,6 @@ library(dplyr)
 Set `DATA_DIR` to the Parquet repository you want to inspect:
 
 ``` r
-
 Sys.setenv(DATA_DIR = "~/Dropbox/pq_data")
 ```
 
@@ -52,7 +50,6 @@ Use
 when you want to confirm which repository `db2pq` will use by default:
 
 ``` r
-
 pq_data_dir(prompt = FALSE)
 ```
 
@@ -67,51 +64,26 @@ Use
 without `table_name` to summarize the active Parquet files in a schema:
 
 ``` r
-
 pq_last_modified(schema = "comp") |>
   select(file_name, table, last_mod) |>
   head(10)
-#> # A tibble: 7 × 3
-#>   file_name  table      last_mod           
-#>   <chr>      <chr>      <dttm>             
-#> 1 aco_pnfnda aco_pnfnda 2026-06-02 06:00:00
-#> 2 company    company    2026-06-02 06:00:00
-#> 3 funda      funda      2026-06-02 06:00:00
-#> 4 funda_fncd funda_fncd 2026-06-02 06:00:00
-#> 5 fundq      fundq      2026-06-02 06:00:00
-#> 6 idx_daily  idx_daily  2026-06-02 06:00:00
-#> 7 r_auditors r_auditors 2026-06-02 06:00:00
 ```
 
 If you want to inspect archived files instead:
 
 ``` r
-
 pq_last_modified(schema = "comp", archive = TRUE) |>
   select(file_name, table, last_mod) |>
   head(10)
-#> # A tibble: 1 × 3
-#>   file_name              table last_mod           
-#>   <chr>                  <chr> <dttm>             
-#> 1 funda_20260406T060000Z funda 2026-04-06 06:00:00
 ```
 
 If your project uses a repository outside the default `DATA_DIR`, pass
 `data_dir` explicitly:
 
 ``` r
-
 pq_last_modified(schema = "crsp", data_dir = Sys.getenv("DATA_DIR")) |>
   select(file_name, table, last_mod) |>
   head(5)
-#> # A tibble: 5 × 3
-#>   file_name      table          last_mod           
-#>   <chr>          <chr>          <dttm>             
-#> 1 ccmxpf_lnkhist ccmxpf_lnkhist 2026-02-06 07:00:00
-#> 2 comphist       comphist       2026-02-06 07:00:00
-#> 3 dsedelist      dsedelist      2025-02-08 07:00:00
-#> 4 dsedist        dsedist        2025-02-08 07:00:00
-#> 5 dseexchdates   dseexchdates   NA
 ```
 
 ## Check the Current Active Vintage
@@ -122,9 +94,7 @@ returns the raw embedded `last_modified` metadata string for the active
 file:
 
 ``` r
-
 pq_last_modified(table_name = "dsi", schema = "crsp")
-#> [1] "Stock - Market Indexes Daily NYSE/AMEX/NASDAQ/ARCA (Updated 2025-02-08)"
 ```
 
 This is often the fastest way to confirm what vintage a local Parquet
@@ -136,13 +106,9 @@ If you archive replaced files, you can ask for the archived versions of
 a table:
 
 ``` r
-
 pq_last_modified(table_name = "company", schema = "comp", archive = TRUE) |>
   select(file_name, table, last_mod, last_mod_str) |>
   tail(10)
-#> # A tibble: 0 × 4
-#> # ℹ 4 variables: file_name <chr>, table <chr>, last_mod <dttm>,
-#> #   last_mod_str <chr>
 ```
 
 That returns a table-like summary of the archived vintages for the
@@ -150,14 +116,9 @@ requested dataset. To inspect archived files for a whole schema, use
 `schema` without `table_name`:
 
 ``` r
-
 pq_last_modified(schema = "comp", archive = TRUE) |>
   select(file_name, table, last_mod) |>
   head(10)
-#> # A tibble: 1 × 3
-#>   file_name              table last_mod           
-#>   <chr>                  <chr> <dttm>             
-#> 1 funda_20260406T060000Z funda 2026-04-06 06:00:00
 ```
 
 ## Archive the Currently Active File
@@ -165,7 +126,6 @@ pq_last_modified(schema = "comp", archive = TRUE) |>
 You can archive a file manually even outside an update workflow:
 
 ``` r
-
 pq_archive(table_name = "company", schema = "comp")
 ```
 
@@ -173,10 +133,8 @@ Or archive an exact file path. During the live render, this moves the
 current `comp.company` file into its archive directory:
 
 ``` r
-
 company_archive <- pq_archive(file_name = company_file)
 basename(company_archive)
-#> [1] "company_20260602T060000Z.parquet"
 ```
 
 This is useful when you want to preserve the current active vintage
@@ -187,14 +145,12 @@ before running an experimental refresh or downstream transformation.
 To promote an archived file back into the active schema directory:
 
 ``` r
-
 restored_company <- pq_restore(
   tools::file_path_sans_ext(basename(company_archive)),
   "comp",
   archive = FALSE
 )
 basename(restored_company)
-#> [1] "company.parquet"
 ```
 
 The archived basename may include or omit the `.parquet` suffix. If an
@@ -203,9 +159,7 @@ active destination file already exists,
 can archive that file first with its default `archive = TRUE`.
 
 ``` r
-
 pq_last_modified(table_name = "company", schema = "comp")
-#> [1] "Company (Updated 2026-06-02)"
 ```
 
 ## Remove a File Explicitly
@@ -217,14 +171,12 @@ it. The removal examples below are shown but not run during the
 documentation build. For an active file:
 
 ``` r
-
 pq_remove(table_name = "dsi", schema = "crsp")
 ```
 
 To remove an archived file:
 
 ``` r
-
 pq_remove(
   table_name = "company_20260407T060000Z",
   schema = "comp",
@@ -235,7 +187,6 @@ pq_remove(
 Or remove a file by exact path:
 
 ``` r
-
 pq_remove(file_name = company_archive)
 ```
 

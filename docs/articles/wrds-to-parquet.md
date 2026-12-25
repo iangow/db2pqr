@@ -1,7 +1,6 @@
 # WRDS to Parquet
 
 ``` r
-
 library(db2pq)
 ```
 
@@ -33,11 +32,7 @@ A good table to start with is `comp.company`, which is small enough for
 testing:
 
 ``` r
-
 wrds_update_pq("company", "comp")
-#> Updated comp.company is available.
-#> Beginning file download at 2026-06-02 21:24:12 UTC.
-#> Completed file download at 2026-06-02 21:24:13 UTC.
 ```
 
 If you run the function above and have not set up your details for a
@@ -55,37 +50,19 @@ Running the same command later should usually skip the download if WRDS
 metadata indicate that the local file is already current.
 
 ``` r
-
 company_file <- wrds_update_pq("company", "comp")
-#> comp.company already up to date.
 ```
 
 The resulting file is an ordinary Parquet file. It can be inspected with
 `arrow`, `dplyr`, DuckDB, Python, or any other tool that reads Parquet.
 
 ``` r
-
 library(arrow)
 library(dplyr, warn.conflicts = FALSE)
 ```
 
 ``` r
-
 read_parquet(company_file) |> select(gvkey, conm, sic)
-#> # A tibble: 57,652 × 3
-#>    gvkey  conm                     sic  
-#>    <chr>  <chr>                    <chr>
-#>  1 001000 A & E PLASTIK PAK INC    3089 
-#>  2 001001 A & M FOOD SERVICES INC  5812 
-#>  3 001002 AAI CORP                 3825 
-#>  4 001003 A.A. IMPORTING CO INC    5712 
-#>  5 001004 AAR CORP                 5080 
-#>  6 001005 A.B.A. INDUSTRIES INC    3724 
-#>  7 001006 ABC INDS INC             2711 
-#>  8 001007 ABKCO INDUSTRIES INC     3652 
-#>  9 001008 ABM COMPUTER SYSTEMS INC 3577 
-#> 10 001009 ABS INDUSTRIES INC       3460 
-#> # ℹ 57,642 more rows
 ```
 
 ### Identifying Table Names and Schemas
@@ -93,18 +70,14 @@ read_parquet(company_file) |> select(gvkey, conm, sic)
 WRDS uses schema names such as `crsp`, `comp`, `audit`, and `bank`.
 
 ``` r
-
 wrds_update_pq("funda", "comp", obs = 1000)
 ```
 
 You can list tables in a WRDS schema from R:
 
 ``` r
-
 crsp_tables <- wrds_get_tables("crsp", views = TRUE)
 crsp_tables[1:10]
-#>  [1] "acti"     "asia"     "asib"     "asic"     "asio"     "asix"    
-#>  [7] "bmdebt"   "bmheader" "bmpaymts" "bmquotes"
 ```
 
 Use the PostgreSQL schema name exposed by WRDS, which can differ from a
@@ -113,12 +86,7 @@ PostgreSQL base-table schema is `ff_all`, so a schema download starts
 with:
 
 ``` r
-
 wrds_get_tables("ff_all")
-#>  [1] "factors_china"       "factors_daily"       "factors_monthly"    
-#>  [4] "fivefactors_daily"   "fivefactors_monthly" "industry12"         
-#>  [7] "industry48"          "liq_ps"              "liq_sadka"          
-#> [10] "portfolios"          "portfolios25"        "portfolios_d"
 ```
 
 However, these tables are exposed as **views** in the database schema
@@ -126,45 +94,7 @@ However, these tables are exposed as **views** in the database schema
 there.
 
 ``` r
-
 wrds_schema_to_pq("ff", views = TRUE)
-#> Processing 12 table(s) in schema 'ff'.
-#> No comment found for ff.factors_china.
-#> Beginning file download at 2026-06-02 21:24:17 UTC.
-#> Completed file download at 2026-06-02 21:24:17 UTC.
-#> Updated ff.factors_daily is available.
-#> Beginning file download at 2026-06-02 21:24:18 UTC.
-#> Completed file download at 2026-06-02 21:24:18 UTC.
-#> Updated ff.factors_monthly is available.
-#> Beginning file download at 2026-06-02 21:24:19 UTC.
-#> Completed file download at 2026-06-02 21:24:19 UTC.
-#> Updated ff.fivefactors_daily is available.
-#> Beginning file download at 2026-06-02 21:24:20 UTC.
-#> Completed file download at 2026-06-02 21:24:21 UTC.
-#> No comment found for ff.fivefactors_monthly.
-#> Beginning file download at 2026-06-02 21:24:23 UTC.
-#> Completed file download at 2026-06-02 21:24:23 UTC.
-#> Updated ff.industry12 is available.
-#> Beginning file download at 2026-06-02 21:24:24 UTC.
-#> Completed file download at 2026-06-02 21:24:24 UTC.
-#> Updated ff.industry48 is available.
-#> Beginning file download at 2026-06-02 21:24:25 UTC.
-#> Completed file download at 2026-06-02 21:24:25 UTC.
-#> Updated ff.liq_ps is available.
-#> Beginning file download at 2026-06-02 21:24:26 UTC.
-#> Completed file download at 2026-06-02 21:24:27 UTC.
-#> Updated ff.liq_sadka is available.
-#> Beginning file download at 2026-06-02 21:24:28 UTC.
-#> Completed file download at 2026-06-02 21:24:28 UTC.
-#> Updated ff.portfolios is available.
-#> Beginning file download at 2026-06-02 21:24:29 UTC.
-#> Completed file download at 2026-06-02 21:24:29 UTC.
-#> Updated ff.portfolios25 is available.
-#> Beginning file download at 2026-06-02 21:24:30 UTC.
-#> Completed file download at 2026-06-02 21:24:31 UTC.
-#> Updated ff.portfolios_d is available.
-#> Beginning file download at 2026-06-02 21:24:31 UTC.
-#> Completed file download at 2026-06-02 21:24:32 UTC.
 ```
 
 The WRDS web query interface can also be useful for identifying the
@@ -180,14 +110,10 @@ for analysis. For example, link-history identifiers in
 `crsp.ccmxpf_lnkhist` are often better represented as integers:
 
 ``` r
-
 wrds_update_pq(
   "ccmxpf_lnkhist", "crsp",
   col_types = list(lpermno = "int32", lpermco = "int32")
 )
-#> Updated crsp.ccmxpf_lnkhist is available.
-#> Beginning file download at 2026-06-02 21:24:33 UTC.
-#> Completed file download at 2026-06-02 21:24:33 UTC.
 ```
 
 ### Setting Time Zones
@@ -200,7 +126,6 @@ For example, in the FFIEC Call Report data in the WRDS `bank` schema,
 timestamps should be interpreted as US Eastern time:
 
 ``` r
-
 wrds_update_pq(
   "wrds_call_rcfa_1",
   "bank",
@@ -212,7 +137,6 @@ Some timestamp-like fields are stored as strings. Use `col_types` with
 `tz` to coerce selected fields:
 
 ``` r
-
 wrds_update_pq(
   "feed03_audit_fees",
   "audit",
@@ -235,7 +159,6 @@ analyses. The `drop` argument removes columns whose names match one or
 more regular expressions:
 
 ``` r
-
 wrds_update_pq(
   "feed02_auditor_changes",
   "audit",
@@ -248,7 +171,6 @@ wrds_update_pq(
 Use `keep` when you want a small subset of columns:
 
 ``` r
-
 dsf_file = wrds_update_pq(
   "dsf",
   "crsp",
@@ -256,25 +178,8 @@ dsf_file = wrds_update_pq(
   force = TRUE,
   keep = c("permno", "date", "^ret$")
 )
-#> Forcing update based on user request.
-#> Beginning file download at 2026-06-02 21:24:34 UTC.
-#> Completed file download at 2026-06-02 21:24:34 UTC.
 
 read_parquet(dsf_file)
-#> # A tibble: 100 × 3
-#>    permno date           ret
-#>     <int> <date>       <dbl>
-#>  1  10000 1986-01-07 NA     
-#>  2  10000 1986-01-08 -0.0244
-#>  3  10000 1986-01-09  0     
-#>  4  10000 1986-01-10  0     
-#>  5  10000 1986-01-13  0.05  
-#>  6  10000 1986-01-14  0.0476
-#>  7  10000 1986-01-15  0.0455
-#>  8  10000 1986-01-16  0.0435
-#>  9  10000 1986-01-17  0     
-#> 10  10000 1986-01-20  0     
-#> # ℹ 90 more rows
 ```
 
 Note that the arguments to `keep` are evaluated as **regular
@@ -288,7 +193,6 @@ any column *containing* `ret`. For more on regular expressions, see
 Use `rename` to write output columns with preferred names:
 
 ``` r
-
 wrds_update_pq(
   "company",
   "comp",
@@ -302,7 +206,6 @@ For a small documentation example, the renamed file can be written to
 the temporary repository:
 
 ``` r
-
 renamed_company_file <- wrds_update_pq(
   "company",
   "comp",
@@ -311,33 +214,15 @@ renamed_company_file <- wrds_update_pq(
   rename = c(conm = "company_name"),
   force = TRUE
 )
-#> Forcing update based on user request.
-#> Beginning file download at 2026-06-02 21:24:35 UTC.
-#> Completed file download at 2026-06-02 21:24:36 UTC.
 
 read_parquet(renamed_company_file) |>
   select(gvkey, company_name, sic)
-#> # A tibble: 57,652 × 3
-#>    gvkey  company_name             sic  
-#>    <chr>  <chr>                    <chr>
-#>  1 001000 A & E PLASTIK PAK INC    3089 
-#>  2 001001 A & M FOOD SERVICES INC  5812 
-#>  3 001002 AAI CORP                 3825 
-#>  4 001003 A.A. IMPORTING CO INC    5712 
-#>  5 001004 AAR CORP                 5080 
-#>  6 001005 A.B.A. INDUSTRIES INC    3724 
-#>  7 001006 ABC INDS INC             2711 
-#>  8 001007 ABKCO INDUSTRIES INC     3652 
-#>  9 001008 ABM COMPUTER SYSTEMS INC 3577 
-#> 10 001009 ABS INDUSTRIES INC       3460 
-#> # ℹ 57,642 more rows
 ```
 
 If `rename` and `col_types` are used together, names in `col_types`
 refer to the output names after renaming:
 
 ``` r
-
 wrds_update_pq(
   "ccmxpf_lnkhist",
   "crsp",
@@ -353,7 +238,6 @@ common filter is the standard industrial format, standard data format,
 consolidated, domestic-population set:
 
 ``` r
-
 wrds_update_pq(
   "funda",
   "comp",
@@ -371,7 +255,6 @@ wrds_update_pq(
 Use `obs` to test a download before running the full export:
 
 ``` r
-
 wrds_update_pq("funda", "comp", obs = 1000)
 ```
 
@@ -379,7 +262,6 @@ Combining `keep`, `where`, and `obs` is a useful way to produce a small
 local file while developing a refresh script.
 
 ``` r
-
 funda_sample_file <- wrds_update_pq(
   "funda",
   "comp",
@@ -394,18 +276,8 @@ funda_sample_file <- wrds_update_pq(
   obs = 1000,
   force = TRUE
 )
-#> Forcing update based on user request.
-#> Beginning file download at 2026-06-02 21:24:36 UTC.
-#> Completed file download at 2026-06-02 21:24:37 UTC.
 
 read_parquet(funda_sample_file) |> glimpse()
-#> Rows: 1,000
-#> Columns: 5
-#> $ gvkey    <chr> "001000", "001000", "001000", "001000", "001000", "001000", "…
-#> $ datadate <date> 1961-12-31, 1962-12-31, 1963-12-31, 1964-12-31, 1965-12-31, …
-#> $ fyear    <int> 1961, 1962, 1963, 1964, 1965, 1966, 1967, 1968, 1969, 1970, 1…
-#> $ at       <dbl> NA, NA, NA, 1.416, 2.310, 2.430, 2.456, 5.922, 28.712, 33.450…
-#> $ sale     <dbl> 0.900, 1.600, 1.457, 2.032, 1.688, 4.032, 3.594, 7.400, 37.39…
 ```
 
 ## Update Logic
@@ -417,7 +289,6 @@ suggest the file is current. This is useful after changing `keep`,
 `drop`, `rename`, `col_types`, or `tz`.
 
 ``` r
-
 wrds_update_pq("funda", "comp", force = TRUE, obs = 1000)
 ```
 
@@ -434,7 +305,6 @@ Some schemas have different names on the PostgreSQL and SAS sides. For
 example, RavenPack’s PostgreSQL schema can differ from its SAS library:
 
 ``` r
-
 wrds_update_pq(
   "rpa_entity_mappings",
   "ravenpack_common",
@@ -452,7 +322,6 @@ Use `archive = TRUE` when you want replaced files moved into the
 schema’s archive directory before the new file is written:
 
 ``` r
-
 wrds_update_pq("company", "comp", archive = TRUE)
 pq_last_modified("company", "comp", archive = TRUE)
 ```
@@ -464,25 +333,17 @@ Archives live under:
 ```
 
 ``` r
-
 archived_company <- pq_archive("company", "comp")
-#> Archived to: db2pq-wrds-to-parquet-examples/comp/archive/company_20260602T060000Z.parquet
 basename(archived_company)
-#> [1] "company_20260602T060000Z.parquet"
 
 pq_last_modified("company", "comp", archive = TRUE) |>
   select(file_name, last_mod)
-#> # A tibble: 1 × 2
-#>   file_name                last_mod           
-#>   <chr>                    <dttm>             
-#> 1 company_20260602T060000Z 2026-06-02 06:00:00
 ```
 
 The archived copy can be restored, again without touching the main
 `DATA_DIR`.
 
 ``` r
-
 archived_company_name <- basename(archived_company)
 
 pq_restore(
@@ -490,10 +351,8 @@ pq_restore(
   "comp",
   archive = FALSE
 )
-#> Restored to: db2pq-wrds-to-parquet-examples/comp/company.parquet
 
 pq_last_modified("company", "comp")
-#> [1] "Company (Updated 2026-06-02)"
 ```
 
 ## Custom SQL
@@ -504,7 +363,6 @@ when the object you want is better expressed as a query than as a full
 table export:
 
 ``` r
-
 wrds_sql_to_pq(
   "SELECT permno, date, ret FROM crsp.dsf WHERE date >= '2024-01-01'",
   table_name = "dsf_recent",
@@ -515,7 +373,6 @@ wrds_sql_to_pq(
 For a small query result, use `LIMIT`:
 
 ``` r
-
 sql_query <- "
     SELECT gvkey, datadate, fyear, at, sale
     FROM comp.funda
@@ -535,29 +392,6 @@ sql_file <- wrds_sql_to_pq(
 )
 
 read_parquet(sql_file)
-#> # A tibble: 20 × 5
-#>    gvkey  datadate   fyear    at  sale
-#>    <chr>  <date>     <int> <dbl> <dbl>
-#>  1 001000 1961-12-31  1961 NA     0.9 
-#>  2 001000 1962-12-31  1962 NA     1.6 
-#>  3 001000 1963-12-31  1963 NA     1.46
-#>  4 001000 1964-12-31  1964  1.42  2.03
-#>  5 001000 1965-12-31  1965  2.31  1.69
-#>  6 001000 1966-12-31  1966  2.43  4.03
-#>  7 001000 1967-12-31  1967  2.46  3.59
-#>  8 001000 1968-12-31  1968  5.92  7.4 
-#>  9 001000 1969-12-31  1969 28.7  37.4 
-#> 10 001000 1970-12-31  1970 33.4  45.3 
-#> 11 001000 1971-12-31  1971 29.3  47.0 
-#> 12 001000 1972-12-31  1972 19.9  34.4 
-#> 13 001000 1973-12-31  1973 21.8  37.8 
-#> 14 001000 1974-12-31  1974 25.6  50.3 
-#> 15 001000 1975-12-31  1975 23.9  51.2 
-#> 16 001000 1976-12-31  1976 38.6  66.4 
-#> 17 001000 1977-12-31  1977 44.0  77.9 
-#> 18 001001 1978-12-31  1978 NA    NA   
-#> 19 001001 1979-12-31  1979 NA    NA   
-#> 20 001001 1980-12-31  1980 NA    NA
 ```
 
 ## Related Pages

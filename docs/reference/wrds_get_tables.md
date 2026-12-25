@@ -32,5 +32,4 @@ A character vector of relation names.
 if (wrds_credentials_available(prompt = FALSE)) {
   wrds_get_tables("crsp")
 }
-#> character(0)
 ```

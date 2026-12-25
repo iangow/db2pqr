@@ -2,7 +2,9 @@
 
 Moves a Parquet file into an archive subdirectory, appending a timestamp
 suffix derived from the file's `last_modified` metadata. The archived
-filename takes the form `<table>_<YYYYMMDDTHHMMSSz>.parquet`.
+filename takes the form `<table>_<YYYYMMDDTHHMMSSZ>.parquet`. If the
+name is taken, a sequence number such as `_2` is added before the
+extension. Files without source dates use `unknown_modified`.
 
 ## Usage
 

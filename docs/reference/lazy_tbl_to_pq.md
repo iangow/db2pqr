@@ -10,7 +10,7 @@ collecting the full result into memory before writing.
 lazy_tbl_to_pq(
   tbl,
   out_file,
-  chunk_size = 100000L,
+  chunk_size = NULL,
   metadata = NULL,
   col_types = NULL
 )
@@ -30,7 +30,10 @@ lazy_tbl_to_pq(
 
 - chunk_size:
 
-  Number of rows fetched and written per chunk. Default is `100000`.
+  A DBI fetch size in rows or a byte target such as `"64 MiB"` (the
+  default). See
+  [`db_to_pq()`](https://iangow.github.io/db2pqr/reference/db_to_pq.md)
+  for details.
 
 - metadata:
 

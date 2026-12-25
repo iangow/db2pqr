@@ -7,8 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>ADBC backend • db2pq</title>
 <script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="adbc_files/libs/quarto-html/popper.min.js"></script><script src="adbc_files/libs/quarto-html/tippy.umd.min.js"></script><link href="adbc_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="adbc_files/libs/quarto-html/light-border.css" rel="stylesheet">
@@ -23,7 +23,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">db2pq</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.5.9002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -83,20 +83,36 @@
 
 
     <p>The stable default transfer path uses DBI/RPostgres. The optional <em>experimental</em> ADBC path can stream Arrow batches directly from PostgreSQL, but it depends on local driver builds and SSL support, which the CRAN version of <code>adbcpostgresql</code> does not provide.</p>
-<div class="cell">
+<div class="cell" data-original.code="library(db2pq)">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/iangow/db2pqr" class="external-link">db2pq</a></span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="cell">
+<div class="cell" data-original.code='["adbc_diagnostics()","wrds_update_pq("dsi", "crsp", transfer_method = "adbc")"]'>
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/adbc_diagnostics.html">adbc_diagnostics</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span><span class="st">"dsi"</span>, <span class="st">"crsp"</span>, transfer_method <span class="op">=</span> <span class="st">"adbc"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>If the ADBC path reports an SSL/libpq error, use <code>transfer_method = "dbi"</code> or use an ADBC PostgreSQL driver that is built against an SSL-capable <code>libpq</code>. WRDS requires SSL, and the stable WRDS path remains DBI/RPostgres.</p>
-
-
-
-<script id="quarto-html-after-body" type="application/javascript">
+<section class="level2"><h2 id="skip-type-discovery-on-large-postgresql-servers">Skip type discovery on large PostgreSQL servers<a class="anchor" aria-label="anchor" href="#skip-type-discovery-on-large-postgresql-servers"></a>
+</h2>
+<p>By default the PostgreSQL ADBC driver reads the type catalog when it opens a database. This can take considerable time on WRDS. For queries that use only built-in PostgreSQL types, driver 1.13 or later can use its <a href="https://arrow.apache.org/adbc/current/driver/postgresql.html#resolving-composite-and-user-defined-types" class="external-link">built-in type mapping</a>. The package still looks up the selected table’s columns and decimal precision.</p>
+<p>If your installed <code>adbcpostgresql</code> package uses an older driver, select a compatible shared library with the driver manager. Substitute its full path for the example path below.</p>
+<div class="cell" data-original.code='["Sys.setenv(","  DB2PQ_ADBC_POSTGRES_DRIVER_BACKEND = "drivermanager",","  ADBC_POSTGRESQL_DRIVER = "/path/to/libadbc_driver_postgresql.so"",")"]'>
+<div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span></span>
+<span>  DB2PQ_ADBC_POSTGRES_DRIVER_BACKEND <span class="op">=</span> <span class="st">"drivermanager"</span>,</span>
+<span>  ADBC_POSTGRESQL_DRIVER <span class="op">=</span> <span class="st">"/path/to/libadbc_driver_postgresql.so"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+</div>
+<p>Set the resolver before opening the connection. This example writes to a temporary directory.</p>
+<div class="cell" data-original.code='["Sys.setenv(DB2PQ_ADBC_POSTGRES_TYPE_RESOLVER_MODE = "builtin")","wrds_update_pq("dsi", "crsp", data_dir = tempdir(), transfer_method = "adbc")","Sys.unsetenv("DB2PQ_ADBC_POSTGRES_TYPE_RESOLVER_MODE")"]'>
+<div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.setenv</a></span><span class="op">(</span>DB2PQ_ADBC_POSTGRES_TYPE_RESOLVER_MODE <span class="op">=</span> <span class="st">"builtin"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="../reference/wrds_update_pq.html">wrds_update_pq</a></span><span class="op">(</span><span class="st">"dsi"</span>, <span class="st">"crsp"</span>, data_dir <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir</a></span><span class="op">(</span><span class="op">)</span>, transfer_method <span class="op">=</span> <span class="st">"adbc"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Sys.setenv.html" class="external-link">Sys.unsetenv</a></span><span class="op">(</span><span class="st">"DB2PQ_ADBC_POSTGRES_TYPE_RESOLVER_MODE"</span><span class="op">)</span></span></code></pre></div>
+</div>
+<p>Leave the setting unset for composite or user-defined types. The driver needs catalog information to interpret them. The setting has no effect on the default RPostgres path.</p>
+</section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
       var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
       var mailtoRegex = new RegExp(/^mailto:/);
@@ -188,7 +204,7 @@
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer>

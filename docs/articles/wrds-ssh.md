@@ -6,7 +6,6 @@ separate setup used only when
 needs metadata from the WRDS SAS side:
 
 ``` r
-
 wrds_update_pq("dsi", "crsp", use_sas = TRUE)
 ```
 
@@ -19,7 +18,6 @@ tables whose PostgreSQL comment does not carry a reliable date.
 The `processx` package is required for the SAS metadata option:
 
 ``` r
-
 install.packages("processx")
 ```
 

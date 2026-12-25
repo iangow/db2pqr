@@ -48,5 +48,4 @@ can open a WRDS PostgreSQL connection, otherwise `FALSE`.
 
 ``` r
 wrds_credentials_available(prompt = FALSE)
-#> [1] TRUE
 ```

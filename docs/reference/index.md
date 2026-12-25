@@ -27,6 +27,12 @@ Functions for creating Parquet data from PostgreSQL sources.
 
 Functions for creating Parquet data from WRDS.
 
+- [`check_data()`](https://iangow.github.io/db2pqr/reference/check_data.md)
+  [`fetch_data()`](https://iangow.github.io/db2pqr/reference/check_data.md)
+  [`update_data()`](https://iangow.github.io/db2pqr/reference/check_data.md)
+  : Check, fetch or update a project's WRDS tables
+- [`wrds_fetch_pq()`](https://iangow.github.io/db2pqr/reference/wrds_fetch_pq.md)
+  : Download only missing WRDS tables
 - [`wrds_update_pq()`](https://iangow.github.io/db2pqr/reference/wrds_update_pq.md)
   : Export a WRDS table to Parquet, skipping if already up to date
 - [`wrds_schema_to_pq()`](https://iangow.github.io/db2pqr/reference/wrds_schema_to_pq.md)
@@ -38,6 +44,8 @@ Functions for creating Parquet data from WRDS.
 
 ## WRDS authentication and configuration
 
+- [`wrds_doctor()`](https://iangow.github.io/db2pqr/reference/wrds_doctor.md)
+  : Inspect local WRDS settings without connecting
 - [`wrds_get_username()`](https://iangow.github.io/db2pqr/reference/wrds_get_username.md)
   : Resolve a WRDS username
 - [`wrds_conninfo()`](https://iangow.github.io/db2pqr/reference/wrds_conninfo.md)
@@ -55,6 +63,11 @@ Some useful functions for managing Parquet data repositories.
 
 - [`pq_data_dir()`](https://iangow.github.io/db2pqr/reference/pq_data_dir.md)
   : Resolve the Parquet data repository directory
+- [`pq_data_dir_info()`](https://iangow.github.io/db2pqr/reference/pq_data_dir_info.md)
+  : Inspect the data directory without prompting
+- [`pq_check()`](https://iangow.github.io/db2pqr/reference/pq_check.md)
+  [`pq_inventory()`](https://iangow.github.io/db2pqr/reference/pq_check.md)
+  : Inspect local Parquet files without connecting to a database
 - [`pq_last_modified()`](https://iangow.github.io/db2pqr/reference/pq_last_modified.md)
   : Get last-modified metadata for Parquet data files
 - [`pq_archive()`](https://iangow.github.io/db2pqr/reference/pq_archive.md)

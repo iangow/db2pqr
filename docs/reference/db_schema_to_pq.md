@@ -10,7 +10,7 @@ db_schema_to_pq(
   data_dir = NULL,
   force = FALSE,
   tables = NULL,
-  chunk_size = 100000L,
+  chunk_size = NULL,
   transfer_method = c("dbi", "adbc"),
   numeric_mode = c("decimal", "float64", "text", "raw"),
   archive = FALSE,
@@ -40,7 +40,15 @@ db_schema_to_pq(
 
 - chunk_size:
 
-  Number of rows fetched and written per chunk.
+  A positive row count or a byte target such as `"64 MiB"`. With `NULL`,
+  DBI targets `64 MiB` of R data per fetch and ADBC uses the PostgreSQL
+  driver's default batch hint (16 MiB in driver 1.13). For byte targets
+  DBI measures the first 1,024 rows, writes them, then fetches up to
+  100,000 rows at a time. ADBC passes an explicit byte target to the
+  driver. Supported units are B, KiB, MiB, GiB, KB, MB and GB. Byte
+  targets do not limit total memory. A row count sets the DBI fetch size
+  and the maximum Parquet row group size. For ADBC a row count only sets
+  the row group limit (250,000 rows by default).
 
 - transfer_method:
 

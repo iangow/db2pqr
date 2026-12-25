@@ -7,8 +7,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <title>PostgreSQL to Parquet • db2pq</title>
 <script src="../lightswitch.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<link href="../deps/bootstrap-5.3.1/bootstrap.min.css" rel="stylesheet">
-<script src="../deps/bootstrap-5.3.1/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
+<link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
+<script src="../deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="../deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="../deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="../deps/headroom-0.11.0/headroom.min.js"></script><script src="../deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="../deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="../deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="../deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="../deps/search-1.0.0/fuse.min.js"></script><script src="../deps/search-1.0.0/mark.min.js"></script><script src="postgres-to-parquet_files/libs/quarto-html/popper.min.js"></script><script src="postgres-to-parquet_files/libs/quarto-html/tippy.umd.min.js"></script><link href="postgres-to-parquet_files/libs/quarto-html/tippy.css" rel="stylesheet">
 <link href="postgres-to-parquet_files/libs/quarto-html/light-border.css" rel="stylesheet">
@@ -23,7 +23,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">db2pq</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.0.5.9002</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -83,7 +83,7 @@
 
 
     <p>This package provides some basic functionality for exporting data from a PostgreSQL database to Parquet files. Because the existence of “last updated” metadata cannot be assured with general PostgreSQL data sources, I have <em>not</em> implemented the <code>pg_update_pq()</code> function analogous to <code><a href="../reference/wrds_update_pq.html">wrds_update_pq()</a></code>. Use the Python package for <code>pg_update_pq()</code>.</p>
-<div class="cell">
+<div class="cell" data-original.code="library(db2pq)">
 <div class="sourceCode cell-code" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/iangow/db2pqr" class="external-link">db2pq</a></span><span class="op">)</span></span></code></pre></div>
 </div>
@@ -94,7 +94,7 @@
 <a class="anchor" aria-label="anchor" href="#using-db_to_pq"></a>
 </h2>
 <p><code><a href="../reference/db_to_pq.html">db_to_pq()</a></code> exports PostgreSQL tables to Parquet using a DBI connection. It can filter rows, select columns, rename outputs, and apply Arrow type overrides.</p>
-<div class="cell">
+<div class="cell" data-original.code='["db_to_pq(","  table_name = "company",","  schema = "comp",","  data_dir = "~/pq_data",","  keep = c("gvkey", "conm"),","  rename = c(conm = "company_name"),","  col_types = list(company_name = "string")",")"]'>
 <div class="sourceCode cell-code" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/db_to_pq.html">db_to_pq</a></span><span class="op">(</span></span>
 <span>  table_name <span class="op">=</span> <span class="st">"company"</span>,</span>
@@ -108,22 +108,18 @@
 </section><section class="level2"><h2 id="using-other-functions">Using other functions<a class="anchor" aria-label="anchor" href="#using-other-functions"></a>
 </h2>
 <p>Use <code><a href="../reference/db_schema_tables.html">db_schema_tables()</a></code> to inspect available relations and <code><a href="../reference/db_schema_to_pq.html">db_schema_to_pq()</a></code> to export an entire schema.</p>
-<div class="cell">
+<div class="cell" data-original.code='db_schema_tables("ff")'>
 <div class="sourceCode cell-code" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/db_schema_tables.html">db_schema_tables</a></span><span class="op">(</span><span class="st">"ff"</span><span class="op">)</span></span>
-<span><span class="co">#&gt;  [1] "factors_china"       "factors_daily"       "factors_monthly"    </span></span>
-<span><span class="co">#&gt;  [4] "fivefactors_daily"   "fivefactors_monthly" "industry12"         </span></span>
-<span><span class="co">#&gt;  [7] "industry48"          "liq_ps"              "liq_sadka"          </span></span>
-<span><span class="co">#&gt; [10] "portfolios"          "portfolios25"        "portfolios_d"</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/db_schema_tables.html">db_schema_tables</a></span><span class="op">(</span><span class="st">"ff"</span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="cell">
+<div class="cell" data-original.code='db_schema_to_pq("ff", data_dir = "~/pq_data")'>
 <div class="sourceCode cell-code" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/db_schema_to_pq.html">db_schema_to_pq</a></span><span class="op">(</span><span class="st">"ff"</span>, data_dir <span class="op">=</span> <span class="st">"~/pq_data"</span><span class="op">)</span></span></code></pre></div>
 </div>
 </section><section class="level2"><h2 id="postgresql-numeric-columns">PostgreSQL numeric columns<a class="anchor" aria-label="anchor" href="#postgresql-numeric-columns"></a>
 </h2>
 <p>With the default <code>numeric_mode = "decimal"</code>, table exports preserve bounded PostgreSQL <code>NUMERIC(p, s)</code> columns as Parquet decimal columns.</p>
-<div class="cell">
+<div class="cell" data-original.code='["db_to_pq(","  table_name = "dsi",","  schema = "crsp",","  data_dir = "~/pq_data"",")"]'>
 <div class="sourceCode cell-code" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/db_to_pq.html">db_to_pq</a></span><span class="op">(</span></span>
 <span>  table_name <span class="op">=</span> <span class="st">"dsi"</span>,</span>
@@ -131,35 +127,15 @@
 <span>  data_dir <span class="op">=</span> <span class="st">"~/pq_data"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="cell">
+<div class="cell" data-original.code='["library(arrow)","","read_parquet("~/pq_data/crsp/dsi.parquet", as_data_frame = FALSE)"]'>
 <div class="sourceCode cell-code" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/apache/arrow/" class="external-link">arrow</a></span><span class="op">)</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Attaching package: 'arrow'</span></span>
-<span><span class="co">#&gt; The following object is masked from 'package:utils':</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt;     timestamp</span></span>
 <span></span>
-<span><span class="fu"><a href="https://arrow.apache.org/docs/r/reference/read_parquet.html" class="external-link">read_parquet</a></span><span class="op">(</span><span class="st">"~/pq_data/crsp/dsi.parquet"</span>, as_data_frame <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Table</span></span>
-<span><span class="co">#&gt; 26051 rows x 11 columns</span></span>
-<span><span class="co">#&gt; $date &lt;date32[day]&gt;</span></span>
-<span><span class="co">#&gt; $vwretd &lt;decimal32(9, 6)&gt;</span></span>
-<span><span class="co">#&gt; $vwretx &lt;decimal32(9, 6)&gt;</span></span>
-<span><span class="co">#&gt; $ewretd &lt;decimal32(9, 6)&gt;</span></span>
-<span><span class="co">#&gt; $ewretx &lt;decimal32(9, 6)&gt;</span></span>
-<span><span class="co">#&gt; $sprtrn &lt;decimal32(9, 6)&gt;</span></span>
-<span><span class="co">#&gt; $spindx &lt;decimal32(7, 2)&gt;</span></span>
-<span><span class="co">#&gt; $totval &lt;decimal64(13, 2)&gt;</span></span>
-<span><span class="co">#&gt; $totcnt &lt;int32&gt;</span></span>
-<span><span class="co">#&gt; $usdval &lt;decimal64(13, 2)&gt;</span></span>
-<span><span class="co">#&gt; $usdcnt &lt;int32&gt;</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; See $metadata for additional Schema metadata</span></span></code></pre></div>
+<span><span class="fu"><a href="https://arrow.apache.org/docs/r/reference/read_parquet.html" class="external-link">read_parquet</a></span><span class="op">(</span><span class="st">"~/pq_data/crsp/dsi.parquet"</span>, as_data_frame <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>Any PostgreSQL <code>NUMERIC</code> columns without precision and scale remain text because a Parquet decimal type requires those bounds.</p>
 <p>Use <code>numeric_mode = "text"</code> to retain exact text values for all detected <code>NUMERIC</code> columns, <code>numeric_mode = "float64"</code> when double-precision output is the intended representation, or <code>numeric_mode = "raw"</code> to keep the backend default.</p>
-<div class="cell">
+<div class="cell" data-original.code='["db_to_pq(","  table_name = "dsi",","  schema = "crsp",","  data_dir = "~/pq_data",","  numeric_mode = "float64"",")"]'>
 <div class="sourceCode cell-code" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/db_to_pq.html">db_to_pq</a></span><span class="op">(</span></span>
 <span>  table_name <span class="op">=</span> <span class="st">"dsi"</span>,</span>
@@ -168,30 +144,14 @@
 <span>  numeric_mode <span class="op">=</span> <span class="st">"float64"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 </div>
-<div class="cell">
+<div class="cell" data-original.code='read_parquet("~/pq_data/crsp/dsi.parquet", as_data_frame = FALSE)'>
 <div class="sourceCode cell-code" id="cb8"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://arrow.apache.org/docs/r/reference/read_parquet.html" class="external-link">read_parquet</a></span><span class="op">(</span><span class="st">"~/pq_data/crsp/dsi.parquet"</span>, as_data_frame <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span>
-<span><span class="co">#&gt; Table</span></span>
-<span><span class="co">#&gt; 26051 rows x 11 columns</span></span>
-<span><span class="co">#&gt; $date &lt;date32[day]&gt;</span></span>
-<span><span class="co">#&gt; $vwretd &lt;double&gt;</span></span>
-<span><span class="co">#&gt; $vwretx &lt;double&gt;</span></span>
-<span><span class="co">#&gt; $ewretd &lt;double&gt;</span></span>
-<span><span class="co">#&gt; $ewretx &lt;double&gt;</span></span>
-<span><span class="co">#&gt; $sprtrn &lt;double&gt;</span></span>
-<span><span class="co">#&gt; $spindx &lt;double&gt;</span></span>
-<span><span class="co">#&gt; $totval &lt;double&gt;</span></span>
-<span><span class="co">#&gt; $totcnt &lt;int32&gt;</span></span>
-<span><span class="co">#&gt; $usdval &lt;double&gt;</span></span>
-<span><span class="co">#&gt; $usdcnt &lt;int32&gt;</span></span>
-<span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; See $metadata for additional Schema metadata</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="https://arrow.apache.org/docs/r/reference/read_parquet.html" class="external-link">read_parquet</a></span><span class="op">(</span><span class="st">"~/pq_data/crsp/dsi.parquet"</span>, as_data_frame <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
 </div>
 <p>While the R package does not implement general “update logic” of the WRDS-facing functions, table comments are retained as Parquet metadata.</p>
-<div class="cell">
+<div class="cell" data-original.code='pq_last_modified("dsi", "crsp", data_dir = "~/pq_data")'>
 <div class="sourceCode cell-code" id="cb9"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="../reference/pq_last_modified.html">pq_last_modified</a></span><span class="op">(</span><span class="st">"dsi"</span>, <span class="st">"crsp"</span>, data_dir <span class="op">=</span> <span class="st">"~/pq_data"</span><span class="op">)</span></span>
-<span><span class="co">#&gt; [1] "Stock - Market Indexes Daily NYSE/AMEX/NASDAQ/ARCA (Updated 2025-02-08)"</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/pq_last_modified.html">pq_last_modified</a></span><span class="op">(</span><span class="st">"dsi"</span>, <span class="st">"crsp"</span>, data_dir <span class="op">=</span> <span class="st">"~/pq_data"</span><span class="op">)</span></span></code></pre></div>
 </div>
 </section><script id="quarto-html-after-body" type="application/javascript">
   window.document.addEventListener("DOMContentLoaded", function (event) {
@@ -286,7 +246,7 @@
 </div>
 
 <div class="pkgdown-footer-right">
-  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.0.</p>
+  <p>Site built with <a href="https://pkgdown.r-lib.org/" class="external-link">pkgdown</a> 2.2.1.</p>
 </div>
 
     </footer>

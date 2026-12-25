@@ -1,13 +1,77 @@
 # Creating a Parquet data repository
 
 ``` r
-
 library(db2pq)
 ```
 
 This article outlines some ideas related to the task that `db2pq` is
 designed to support: building and maintaining a local Parquet repository
 of data from WRDS and other sources.
+
+## Project manifests
+
+A minimal `data_manifest.toml` needs no chapter or dataset section:
+
+``` toml
+[[wrds]]
+tables = ["comp.funda", "crsp.dsi"]
+```
+
+``` r
+db2pq::check_data(data_dir = "./data")
+db2pq::fetch_data(data_dir = "./data", dry_run = TRUE)
+```
+
+Omitting the dataset selects all download groups in their declared
+order. Checks and previews are offline; they do not create files or
+contact WRDS. After checking the destination and configuring access, use
+`fetch_data(data_dir = "./data")` to download missing files. For a
+deliberate refresh, use
+`update_data(data_dir = "./data", archive = TRUE)`. Existing unreadable
+files are left unchanged. A readable footer does not prove completeness
+or freshness.
+
+For optional named selections, add `[datasets]` and, if needed,
+`[helpers]`. Use `section = "chapters"` with a book manifest. Explicit
+selections require their section to exist; filenames and suffixes are
+not transformed. Minimal manifests require the development version of
+`db2pq` (\>= 0.0.5.9002).
+
+For example, a project with named selections can use:
+
+``` toml
+[[wrds]]
+tables = ["comp.funda", "crsp.dsi"]
+
+[datasets]
+analysis = ["comp.funda"]
+intro = []
+
+[helpers]
+analysis = ["crsp.dsi"]
+```
+
+From the project folder, check local files and preview missing
+downloads:
+
+``` r
+db2pq::check_data("analysis")
+db2pq::fetch_data("analysis", dry_run = TRUE)
+```
+
+These calls are offline. Set `DATA_DIR` to the repository root or supply
+`data_dir` explicitly. After inspecting the preview, use
+`fetch_data("analysis")` to download missing files. For a deliberate
+refresh, use `update_data("analysis", archive = TRUE)`. Existing
+unreadable files are left unchanged. A readable footer does not prove
+completeness or freshness.
+
+Omit the dataset to select all keys, or pass a vector to select several.
+Keys are matched exactly; filenames and suffixes receive no special
+handling. Use `section = "chapters"` with a manifest that uses
+`[chapters]` instead of `[datasets]`. The `farr` wrappers provide the
+book’s chapter filename aliases. These functions require the development
+version of `db2pq` (\>= 0.0.5.9002), which is not yet on CRAN.
 
 ## Some concepts in data management
 
@@ -128,7 +192,6 @@ For example, this call will, if the file does not exist need to be
 updated write a Parquet file using data from the WRDS database.
 
 ``` r
-
 library(db2pq)
 
 wrds_update_pq("dsi", "crsp")
@@ -157,7 +220,6 @@ When updates use `archive = TRUE`, replaced files are moved under:
 An explicit `data_dir` argument will override the default for a call:
 
 ``` r
-
 wrds_update_pq("dsi", "crsp", data_dir = "data")
 ```
 

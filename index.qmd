@@ -81,6 +81,32 @@ A repeat fetch leaves existing files alone, including any marked
 Use `wrds_update_pq("dsi", "crsp", archive = TRUE)` to check for a newer
 version of `crsp.dsi` and keep the previous file when replacing it.
 
+### Use a project manifest
+
+The development version (`db2pq` >= 0.0.5.9002) can check, fetch or update
+all the WRDS inputs declared in `data_manifest.toml`. A minimal manifest
+needs only download groups, with no chapter or dataset section:
+
+```toml
+[[wrds]]
+tables = ["comp.funda", "crsp.dsi"]
+```
+
+```r
+db2pq::check_data(data_dir = "./data")
+db2pq::fetch_data(data_dir = "./data", dry_run = TRUE)
+```
+
+These calls are offline and create no files. Omit the dataset to select all
+listed tables in download order. Fetch downloads missing files only;
+unreadable files are left unchanged. A readable footer does not establish
+completeness or freshness.
+
+Named selections under `[datasets]` and additional `[helpers]` inputs are
+optional. See the [manifest reference](reference/check_data.html) and
+[data-management guide](articles/data-management.html#project-manifests)
+for examples and deliberate updates with archiving.
+
 ### Update a WRDS table
 
 The main WRDS-related function is `wrds_update_pq()`.
@@ -92,7 +118,7 @@ wrds_update_pq("dsi", "crsp")
 
 If you have not already configured your WRDS username and password using one of the mechanisms described [here](https://iangow.github.io/db2pqr/articles/authentication.html), then an interactive first call prompts for them. After a successful connection, `db2pq` can reuse the saved username and `.pgpass` password entry in later sessions.
 
-If `DATA_DIR` has not been set, an interactive first call also helps choose the local Parquet repository root. The [DATA_DIR article](https://iangow.github.io/db2pqr/articles/data-dir.html) explains when to use a shared setting, a project-specific setting, or an explicit `data_dir` argument.
+If `DATA_DIR` has not been set, an interactive first call also helps choose the local Parquet repository root. The [DATA_DIR article](https://iangow.github.io/db2pqr/articles/data-management.html) explains when to use a shared setting, a project-specific setting, or an explicit `data_dir` argument.
 
 ### Force a re-download
 

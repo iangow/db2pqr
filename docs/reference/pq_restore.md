@@ -45,7 +45,9 @@ pq_restore(
 
 ## Value
 
-Invisibly returns the path to the restored file, or `NULL` on failure.
+Invisibly returns the restored path, or `NULL` if the source is missing,
+the name is unrecognised or replacement is disabled. A failed move
+raises an error after attempting to restore the previous file.
 
 ## See also
 

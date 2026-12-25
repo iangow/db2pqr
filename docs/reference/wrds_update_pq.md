@@ -95,9 +95,15 @@ wrds_update_pq(
 
 - chunk_size:
 
-  Number of rows fetched and written per chunk. If omitted, defaults to
-  `100000` for `transfer_method = "dbi"` and `250000` for
-  `transfer_method = "adbc"`.
+  A positive row count or a byte target such as `"64 MiB"`. With `NULL`,
+  DBI targets `64 MiB` of R data per fetch and ADBC uses the PostgreSQL
+  driver's default batch hint (16 MiB in driver 1.13). For byte targets
+  DBI measures the first 1,024 rows, writes them, then fetches up to
+  100,000 rows at a time. ADBC passes an explicit byte target to the
+  driver. Supported units are B, KiB, MiB, GiB, KB, MB and GB. Byte
+  targets do not limit total memory. A row count sets the DBI fetch size
+  and the maximum Parquet row group size. For ADBC a row count only sets
+  the row group limit (250,000 rows by default).
 
 - col_types:
 
@@ -123,8 +129,7 @@ wrds_update_pq(
   archive subdirectory before being replaced. The archived filename is
   `<table>_<YYYYMMDDTHHMMSSz>.parquet`, where the timestamp suffix is
   derived from the `last_modified` metadata embedded in the existing
-  file (i.e. the date it was last downloaded, not the incoming WRDS
-  table comment).
+  file. The transfer must finish successfully before archiving.
 
 - archive_dir:
 
@@ -190,12 +195,7 @@ if (wrds_credentials_available(prompt = FALSE)) {
   wrds_update_pq("dsi", "crsp", force = TRUE)
 
   # Limit columns and rows (useful for testing)
-  wrds_update_pq("dsf", "crsp", obs = 1000, keep = c("permno", "date", "ret"))
+  wrds_update_pq("dsf", "crsp", obs = 1000, keep = c("permno", "date", "ret"),
+                 alt_table_name = "dsf_sample")
 }
-#> crsp.dsi already up to date.
-#> audit.feed21_bankruptcy_notification already up to date.
-#> Forcing update based on user request.
-#> Beginning file download at 2026-06-02 21:24:02 UTC.
-#> Completed file download at 2026-06-02 21:24:02 UTC.
-#> crsp.dsf already up to date.
 ```

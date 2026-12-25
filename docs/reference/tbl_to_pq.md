@@ -7,13 +7,7 @@ batches directly to a Parquet file.
 ## Usage
 
 ``` r
-tbl_to_pq(
-  tbl,
-  out_file,
-  chunk_size = 100000L,
-  metadata = NULL,
-  col_types = NULL
-)
+tbl_to_pq(tbl, out_file, chunk_size = NULL, metadata = NULL, col_types = NULL)
 ```
 
 ## Arguments
@@ -28,7 +22,11 @@ tbl_to_pq(
 
 - chunk_size:
 
-  Number of rows written per Parquet row group. Default is `100000`.
+  A maximum Parquet row group size in rows or an ADBC batch hint such as
+  `"32 MiB"`. With `NULL` the driver uses its default (16 MiB in driver
+  1.13). See
+  [`db_to_pq()`](https://iangow.github.io/db2pqr/reference/db_to_pq.md)
+  for details.
 
 - metadata:
 

@@ -37,5 +37,4 @@ A non-empty character string.
 
 ``` r
 wrds_get_username(wrds_id = "example_user")
-#> [1] "example_user"
 ```

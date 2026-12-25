@@ -9,7 +9,6 @@ analogous to
 Use the Python package for `pg_update_pq()`.
 
 ``` r
-
 library(db2pq)
 ```
 
@@ -34,7 +33,6 @@ filter rows, select columns, rename outputs, and apply Arrow type
 overrides.
 
 ``` r
-
 db_to_pq(
   table_name = "company",
   schema = "comp",
@@ -54,16 +52,10 @@ to inspect available relations and
 to export an entire schema.
 
 ``` r
-
 db_schema_tables("ff")
-#>  [1] "factors_china"       "factors_daily"       "factors_monthly"    
-#>  [4] "fivefactors_daily"   "fivefactors_monthly" "industry12"         
-#>  [7] "industry48"          "liq_ps"              "liq_sadka"          
-#> [10] "portfolios"          "portfolios25"        "portfolios_d"
 ```
 
 ``` r
-
 db_schema_to_pq("ff", data_dir = "~/pq_data")
 ```
 
@@ -73,7 +65,6 @@ With the default `numeric_mode = "decimal"`, table exports preserve
 bounded PostgreSQL `NUMERIC(p, s)` columns as Parquet decimal columns.
 
 ``` r
-
 db_to_pq(
   table_name = "dsi",
   schema = "crsp",
@@ -82,30 +73,9 @@ db_to_pq(
 ```
 
 ``` r
-
 library(arrow)
-#> 
-#> Attaching package: 'arrow'
-#> The following object is masked from 'package:utils':
-#> 
-#>     timestamp
 
 read_parquet("~/pq_data/crsp/dsi.parquet", as_data_frame = FALSE)
-#> Table
-#> 26051 rows x 11 columns
-#> $date <date32[day]>
-#> $vwretd <decimal32(9, 6)>
-#> $vwretx <decimal32(9, 6)>
-#> $ewretd <decimal32(9, 6)>
-#> $ewretx <decimal32(9, 6)>
-#> $sprtrn <decimal32(9, 6)>
-#> $spindx <decimal32(7, 2)>
-#> $totval <decimal64(13, 2)>
-#> $totcnt <int32>
-#> $usdval <decimal64(13, 2)>
-#> $usdcnt <int32>
-#> 
-#> See $metadata for additional Schema metadata
 ```
 
 Any PostgreSQL `NUMERIC` columns without precision and scale remain text
@@ -117,7 +87,6 @@ output is the intended representation, or `numeric_mode = "raw"` to keep
 the backend default.
 
 ``` r
-
 db_to_pq(
   table_name = "dsi",
   schema = "crsp",
@@ -127,30 +96,12 @@ db_to_pq(
 ```
 
 ``` r
-
 read_parquet("~/pq_data/crsp/dsi.parquet", as_data_frame = FALSE)
-#> Table
-#> 26051 rows x 11 columns
-#> $date <date32[day]>
-#> $vwretd <double>
-#> $vwretx <double>
-#> $ewretd <double>
-#> $ewretx <double>
-#> $sprtrn <double>
-#> $spindx <double>
-#> $totval <double>
-#> $totcnt <int32>
-#> $usdval <double>
-#> $usdcnt <int32>
-#> 
-#> See $metadata for additional Schema metadata
 ```
 
 While the R package does not implement general “update logic” of the
 WRDS-facing functions, table comments are retained as Parquet metadata.
 
 ``` r
-
 pq_last_modified("dsi", "crsp", data_dir = "~/pq_data")
-#> [1] "Stock - Market Indexes Daily NYSE/AMEX/NASDAQ/ARCA (Updated 2025-02-08)"
 ```
